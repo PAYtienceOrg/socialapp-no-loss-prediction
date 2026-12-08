@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,18 +10,17 @@ import { loadJson } from '@/lib/store';
 import { WELCOMED_KEY } from '@/lib/welcome';
 import { colors, fonts, MAX_WIDTH, sticker } from '@/theme';
 
-const TABS: { name: string; label: string; icon: IconName }[] = [
-  { name: 'index', label: 'Feed', icon: 'home' },
-  { name: 'leaders', label: 'Leaders', icon: 'rewards' },
-  { name: 'me', label: 'Me', icon: 'me' },
+const TABS: { name: string; href: '/' | '/leaders' | '/me'; label: string; icon: IconName }[] = [
+  { name: 'index', href: '/', label: 'Feed', icon: 'home' },
+  { name: 'leaders', href: '/leaders', label: 'Leaders', icon: 'rewards' },
+  { name: 'me', href: '/me', label: 'Me', icon: 'me' },
 ];
 
 type BarProps = {
   state: { index: number; routes: { key: string; name: string }[] };
-  navigation: { navigate: (name: string) => void; emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean } };
 };
 
-function TabBar({ state, navigation }: BarProps) {
+function TabBar({ state }: BarProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) }]}>
@@ -38,8 +37,7 @@ function TabBar({ state, navigation }: BarProps) {
               accessibilityLabel={tab.label}
               onPress={() => {
                 tap();
-                const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!focused && !e.defaultPrevented) navigation.navigate(route.name);
+                if (!focused) router.navigate(tab.href);
               }}
               style={styles.item}>
               <View style={[styles.iconWrap, focused && { backgroundColor: tab.name === 'index' ? colors.coin : colors.blueSoft }]}>
