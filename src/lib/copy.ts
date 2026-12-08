@@ -1,0 +1,156 @@
+// Copying a call: find the closest call that is quotable right now, then open it as a real PAYtience deal.
+//
+// 1. plan: ask the board for this asset and side, keep the original end date if it is still offered
+//    (otherwise the nearest one), and the target closest to the original.
+// 2. send: firm quote (RFQ) → build open_position with the market maker as fee payer → sign on this
+//    device → POST /sign (the market maker co-signs and broadcasts) → confirm on Solana.
+import { PublicKey, Transaction } from '@solana/web3.js';
+import { Buffer } from 'buffer';
+
+import { friendly, type Board, type Product } from '@/live/api';
+import { broadcast, buildOpenPositionTx, confirmSignature, fetchPosition, openedPositionPda, randomNonce, signPartial, toBase } from '@/live/chain';
+import { api } from '@/live/client';
+
+import { addCall, getFeed, spotOf, type Call, type Dir } from './feed';
+import { ensureWallet, refreshBalances } from './me';
+
+export type Plan = {
+  asset: string;
+  assetMint: string | null;
+  decimals: number;
+  dir: Dir;
+  product: Product;
+  /** Whole units: USDC for a dip call, the coin for a rise call. */
+  amount: number;
+  amountUsd: number;
+  target: number;
+  expiryTs: number;
+  endsAt: number;
+  /** USDC, from the live board; the firm quote can differ a little. */
+  reward: number;
+  rewardPct: number;
+  sameDate: boolean;
+  sameTarget: boolean;
+};
+
+/** Round a coin amount to 4 significant digits so the board and the quote agree on it. */
+const round4 = (x: number) => Number(x.toPrecision(4));
+
+export async function planCopy(call: Pick<Call, 'asset' | 'dir' | 'target' | 'expiryTs'>, amountUsd: number): Promise<Plan> {
+  const { health } = getFeed();
+  const product: Product = call.dir === 'dip' ? 'buy_sol' : 'sell_sol';
+  const asset = health?.assets?.find((a) => a.asset === call.asset);
+  const spot = spotOf(health, call.asset);
+  if (call.dir === 'rise' && !spot) throw new Error('No price for this coin right now. Try again in a moment.');
+  const amount = call.dir === 'dip' ? amountUsd : round4(amountUsd / (spot as number));
+  let board: Board;
+  try {
+    board = await api.board({ asset: call.asset, product, amount });
+  } catch (e) {
+    throw new Error(friendly(e));
+  }
+  if (!board.tradable) throw new Error('This one is preview-only right now. Try another call.');
+  const rows = board.expiries.filter((r) => r.quotes.length > 0);
+  if (!rows.length) throw new Error('No offers for this coin right now. Try again in a moment.');
+  const row = rows.reduce((best, r) => (Math.abs(r.expiry_ts - call.expiryTs) < Math.abs(best.expiry_ts - call.expiryTs) ? r : best));
+  const cell = row.quotes.reduce((best, q) => (Math.abs(q.fixed_price - call.target) < Math.abs(best.fixed_price - call.target) ? q : best));
+  const reward = Number(cell.yield_amount) / 1e6;
+  const usdValue = call.dir === 'dip' ? amount : amount * cell.fixed_price;
+  return {
+    asset: call.asset,
+    assetMint: asset?.mint ?? board.mint ?? null,
+    decimals: call.asset === 'SOL' ? 9 : (asset?.decimals ?? board.decimals ?? 6),
+    dir: call.dir,
+    product,
+    amount,
+    amountUsd: usdValue,
+    target: cell.fixed_price,
+    expiryTs: row.expiry_ts,
+    endsAt: row.expiry_ts * 1000,
+    reward,
+    rewardPct: cell.yield_pct,
+    sameDate: row.expiry_ts === call.expiryTs,
+    sameTarget: Math.abs(cell.fixed_price - call.target) < 1e-9,
+  };
+}
+
+export type Step = 'quote' | 'sign' | 'cosign' | 'confirm';
+
+export type Sent = { address: string; signature: string | null; reward: number; call: Call };
+
+export async function sendCopy(plan: Plan, onStep: (s: Step) => void): Promise<Sent> {
+  const kp = await ensureWallet();
+  const { health } = getFeed();
+  if (!health) throw new Error('Can’t reach PAYtience. Check your connection and try again.');
+  const nonce = randomNonce();
+  const fixedPrice = toBase(plan.target, 6);
+  const amountBase = toBase(plan.amount, plan.dir === 'dip' ? 6 : plan.decimals);
+
+  onStep('quote');
+  const quote = await api
+    .rfq({ asset: plan.asset, product: plan.product, fixedPrice, expiryTs: plan.expiryTs, amount: amountBase, userPubkey: kp.publicKey.toBase58(), nonce })
+    .catch((e) => {
+      throw new Error(friendly(e));
+    });
+  if (quote.type === 'rfq_decline') throw new Error(friendly(new Error(quote.reason)));
+
+  const params = {
+    user: kp.publicKey,
+    mm: new PublicKey(quote.mm_pubkey),
+    usdcMint: new PublicKey(health.usdc_mint),
+    assetMint: plan.assetMint ? new PublicKey(plan.assetMint) : null,
+    product: plan.product,
+    fixedPrice,
+    expiryTs: plan.expiryTs,
+    amount: amountBase,
+    yieldAmount: BigInt(quote.yield_amount),
+    nonce,
+  };
+  const address = openedPositionPda(params).toBase58();
+
+  onStep('sign');
+  const tx = await buildOpenPositionTx(params);
+  const userSigned = signPartial(tx, kp);
+
+  onStep('cosign');
+  let signature: string | null = null;
+  try {
+    const res = await api.sign(userSigned);
+    if (res.type === 'sign_rejection') throw new Error(res.reason);
+    signature = res.signature ?? null;
+    if (!signature) {
+      // co-signed but not broadcast: send it ourselves
+      const full = Transaction.from(Buffer.from(res.tx_base64, 'base64'));
+      signature = await broadcast(Buffer.from(full.serialize()).toString('base64'));
+    }
+    onStep('confirm');
+    await confirmSignature(signature);
+  } catch (e) {
+    // never say "nothing was taken" without checking: the deal may have landed anyway
+    const landed = await fetchPosition(address).catch(() => null);
+    if (!landed) throw new Error(friendly(e));
+  }
+
+  const reward = Number(quote.yield_amount) / 1e6;
+  const call: Call = {
+    address,
+    user: kp.publicKey.toBase58(),
+    marketMaker: quote.mm_pubkey,
+    asset: plan.asset,
+    assetMint: plan.assetMint,
+    decimals: plan.decimals,
+    dir: plan.dir,
+    target: plan.target,
+    expiryTs: plan.expiryTs,
+    endsAt: plan.endsAt,
+    stake: plan.amount,
+    stakeUsd: plan.amountUsd,
+    reward,
+    rewardPct: plan.amountUsd > 0 ? (reward / plan.amountUsd) * 100 : 0,
+    settled: false,
+    calledAt: Date.now(),
+  };
+  addCall(call);
+  void refreshBalances();
+  return { address, signature, reward, call };
+}
