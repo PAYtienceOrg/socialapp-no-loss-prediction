@@ -1,6 +1,6 @@
 # Called It: build plan
 
-Deadline: **Tuesday 8 Dec 2026, 4:00pm ET = Wednesday 9 Dec, 5:00am Malaysia time (+08)**.
+Deadline: **Tuesday 8 Dec 2026, 4:00pm ET = Wednesday 9 Dec, 5:00am (+08)**.
 Target: submitted by **3:30pm ET**, leaving 30 minutes of buffer.
 
 Each task ends with lint and typecheck clean (`npx expo lint`, `npx tsc --noEmit`) and a
@@ -11,7 +11,8 @@ commit.
 | ET | +08 | Task | Done when |
 |---|---|---|---|
 | 10:45–11:00 | 23:45–00:00 | **0. Docs** (this file, SPEC, SUBMISSION) | committed |
-| 11:00–11:30 | 00:00–00:30 | **1. Scaffold.** Expo SDK 58 app from Hunch's skeleton; Sprout, theme and fonts from the mobile app; tabs Feed / Leaders / Me; `PhoneFrame` on desktop | `npx expo start --web` shows three tabs, with Sprout on Feed |
+| 11:00–11:10 | 00:00–00:10 | **0b. Prove the trade path.** `/health` shows 13 sign rejections against 8 signs, so first run one devnet RFQ → sign → `/sign` against `api.paytience.app` with a fresh test wallet | a new position on devnet, or a known reason it fails |
+| 11:10–11:30 | 00:10–00:30 | **1. Scaffold.** Expo SDK 58 app from Hunch's skeleton; Sprout, theme and fonts from the mobile app; tabs Feed / Leaders / Me; `PhoneFrame` on desktop | `npx expo start --web` shows three tabs, with Sprout on Feed |
 | 11:30–12:30 | 00:30–01:30 | **2. Live feed.** Decode every position on devnet, call time, settlement prices, nickname and avatar, cards, the three filters, the crowd strip | the feed shows the ~40 real devnet calls with correct asset, target, date, reward and status |
 | 12:30–13:30 | 01:30–02:30 | **3. Wallet and copy.** Device wallet, faucet, balances, copy sheet (snap to board → RFQ → build → sign → `/sign`), confetti | **one real copied call lands on devnet**, with an Explorer link, and appears at the top of the feed |
 | 13:30–14:00 | 02:30–03:00 | **4. Call page, share and leaderboard.** The `/c/<address>` route, share card image and link, leaderboard and caller page | a pasted `/c/…` link opens that call; the leaderboard ranks wallets |
@@ -37,7 +38,7 @@ end-to-end demo the judges score.
 | The market maker desk is offline or the board is empty | the feed still works (read-only); copy shows Sprout napping with "Partners are napping"; check `/health` before recording |
 | Faucet cooldown (1 h per wallet) during testing | test with two device wallets; the demo uses a fresh one |
 | A web wallet signing problem in the browser | the device wallet signs locally with `@solana/web3.js`, the same code the mobile app runs on web |
-| Few settled calls, so "Called it" has little to show | show whatever is settled; the demo focuses on Live and Copy |
+| No call is settled on devnet, and there are only 9 wallets | hit or miss by market price at the end date, labelled as such; seed a few calls from fresh test wallets and say so; the demo focuses on Live and Copy |
 
 ## Needs your OK or action
 
@@ -46,4 +47,7 @@ end-to-end demo the judges score.
 - [ ] Make the repo **public** before submitting, if you want judges to read the code.
   Otherwise submit the live demo and video links only.
 - [ ] Deploy to Cloudflare Pages (new project `calledit`).
-- [ ] Register on the hackathon site, record the demo video, press Submit.
+- [ ] Register on the hackathon site and file a draft now (title and one-liner from
+  SUBMISSION.md), then press Submit by 3:30pm ET (4:30am +08).
+- [ ] Optional: record the demo video. The rules need only one link, so the live demo
+  plus GitHub is enough.

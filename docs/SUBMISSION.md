@@ -32,8 +32,9 @@ simple, social way to act on it.
 **Why Solana.**
 - Every call is a program account on Solana, so the feed, the hit rates and the
   leaderboard come from public chain data, with no database to trust.
-- Quotes settle in one transaction: the market maker co-signs and pays the fee, so a
-  user needs no SOL.
+- A call opens in one transaction: the market maker co-signs and pays the fee and rent,
+  so a dip call needs only USDC.
+- The feed is from devnet, where most early calls came from our own test wallets.
 
 **Built during the hackathon (8 Dec 2026).** This repo is new:
 - the social feed and crowd view read from chain
@@ -53,16 +54,17 @@ simple, social way to act on it.
 
 ## Links
 
-- Live demo: `https://calledit.pages.dev` (after deploy)
+- Live demo: placeholder `https://calledit.pages.dev` (the real URL comes from the deploy)
 - GitHub: `https://github.com/PAYtienceOrg/Socialapp-no-loss-prediction` (public before
   submitting?)
-- Video: (to record)
+- Video: optional (the rules need only one link)
 
 ## Demo video script (about 2 minutes)
 
 1. **0:00–0:15.** Sprout's intro: "Got a hunch about a price? Call it, and get paid now."
 2. **0:15–0:40.** The feed: real calls on Solana devnet, the crowd strip ("7 call a SOL
-   dip"), a live countdown, and the "Called it" filter showing calls that hit.
+   dip"), a live countdown, and the "Called it" filter showing calls that hit by market
+   price.
 3. **0:40–1:20.** Tap **Copy** on a SOL dip call. Pick $100, see "you get paid $X now",
    then hold to confirm. Sprout cheers, coins rain, and the new call appears at the top
    of the feed. Open it on Solana Explorer.

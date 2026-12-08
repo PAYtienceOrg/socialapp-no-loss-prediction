@@ -63,8 +63,9 @@ you holding a coin worth less than you paid. Use these instead:
    - "You get paid $X now" from the board, then a hold-to-confirm button. Holding asks
      for a firm quote, signs and sends.
    - Sprout cheers, coins rain (confetti), then a share card.
-4. **Leaderboard:** callers ranked by calls that hit, then total rewards earned, with a
-   hit rate. Tap a caller to see their calls.
+4. **Leaderboard:** callers ranked by total rewards earned, then by number of calls, with
+   a hit rate (by market price until final prices are posted). Tap a caller to see their
+   calls.
 5. **Me:**
    - The device wallet, with test USDC and SOL balances.
    - **Get test money** (the PAYtience faucet: 1,000 test USDC, test coins, a little SOL;
@@ -95,16 +96,28 @@ No backend changes and no contract changes.
 
 | Need | Source |
 |---|---|
-| All calls | `getProgramAccounts` on program `BeytdpJYSGP1oFRxEiBLkSRGuW6HW3Pk9dqSZCuSteQ9` (devnet), decoding `PositionAccount` and `AssetPosition` (decoder from `mobileapp-paytience/src/live/chain.ts`). About 40 positions today. |
+| All calls | `getProgramAccounts` on program `BeytdpJYSGP1oFRxEiBLkSRGuW6HW3Pk9dqSZCuSteQ9` (devnet), decoding `PositionAccount` and `AssetPosition` (decoder from `mobileapp-paytience/src/live/chain.ts`) |
 | When a call was made | `blockTime` of the position account's oldest signature (`getSignaturesForAddress`), cached |
-| Hit or miss | the settlement price account for (asset, expiry). Settlement stays manual; until a price is posted the card says "Waiting for the final price". |
+| Hit or miss | The posted settlement price when one exists. Otherwise the market price at the end date (as Hunch does), labelled "by market price · final price not posted yet". Settlement stays manual. |
 | Nickname and avatar | derived from the wallet address (adjective + animal, e.g. "Brave Otter·3f"). No accounts, no database. |
 | Live prices, quotes, assets | `api.paytience.app`: `/health`, `/board`, `/rfq` |
 | Sending a call | build `open_position` / `open_asset_position` with the market maker as fee payer, sign with the device wallet, `POST /sign` (the market maker co-signs and broadcasts) |
 | Test money | `api.paytience.app` `GET/POST /faucet` |
 | Wallet | a devnet keypair made on the device (`mobileapp-paytience/src/live/wallet.ts`). Never mainnet. |
 
-The market maker pays the transaction fee, so a Dips call needs only test USDC.
+The market maker pays the transaction fee and the account rent (`payer = market_maker` in
+`core`'s `open_position`), so a Dips call needs only test USDC.
+
+**What's on chain today (devnet census, 8 Dec 10:45 ET):**
+- 41 calls from 9 wallets, mostly our own test wallets
+- 13 still open, 28 ended
+- **none settled**, and no settlement prices posted
+- 34 dips and 7 rises
+
+So:
+- hit or miss comes from the market price at the end date (above)
+- the leaderboard ranks by rewards earned, then number of calls, with a market-price hit rate beside it
+- before recording, we seed a few fresh calls from new test wallets, and the submission says so
 
 ## 8. Platform
 
