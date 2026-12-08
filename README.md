@@ -21,8 +21,13 @@ moments.
   - Your test balance, with a "Get test USDC" button.
   - The biggest payouts right now.
   - The coins people are calling: live price, and how many open calls say dip or rise.
+    Tap one for its coin page.
   - Calls ending soon.
 - **Search.** Find a caller by name, handle or wallet, or a coin by symbol.
+- **Coin pages**, like FOMO's: the price with a chart you can drag across (1D to 1Y),
+  dashed lines at the nearest live dip and rise targets, then *Holders* (who has a live
+  call on it, by how much they locked), *Feed* (every call on it) and *About*. Two
+  buttons at the bottom copy the best-paying live dip or rise call.
 - **Feed: every call, straight from Solana.**
   - Every PAYtience position on the devnet program is shown as a call: ⬇ *SOL dips to
     $55 by Fri* or ⬆ *NVDA rises to $200 by the 19th*.
@@ -95,6 +100,8 @@ Before calling a change done: `npx expo lint` and `npx tsc --noEmit`.
 - `src/app/(tabs)/index.tsx`: Home (balance, biggest payouts, coins, ending soon)
 - `src/app/(tabs)/search.tsx`, `feed.tsx`, `leaderboard.tsx` and `profile.tsx`: the
   other four tabs
+- `src/app/coin/[asset].tsx`: the coin page; `src/components/PriceChart.tsx` draws its
+  chart and `src/data/coins.ts` has the coin names and About text
 - `src/components/calls.tsx`: feed rows, leaderboard rows, coin rows and payout cards
 - `src/components/profile.tsx`: the profile layout, shared by the Profile tab and
   `/caller/<wallet>`

@@ -68,7 +68,7 @@ export default function SearchScreen() {
         <>
           <SectionHead title={query ? 'Coins' : 'Trending coins'} />
           {coinHits.map((c) => (
-            <AssetRow key={c.asset} asset={c.asset} spot={c.spot} dip={c.dip} rise={c.rise} onPress={() => router.navigate(`/feed?asset=${encodeURIComponent(c.asset)}` as Href)} />
+            <AssetRow key={c.asset} asset={c.asset} spot={c.spot} dip={c.dip} rise={c.rise} onPress={() => router.push(`/coin/${encodeURIComponent(c.asset)}` as Href)} />
           ))}
         </>
       ) : null}

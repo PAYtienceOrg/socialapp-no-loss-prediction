@@ -52,7 +52,7 @@ Five tabs, in FOMO's order: Home, Search, Feed, Leaderboard, Profile.
      Deposit. Below it: what you've been paid upfront.
    - **Biggest payouts right now:** a strip of the open calls that paid the most.
    - **Coins people are calling:** each asset's live price and how many open calls say
-     dip or rise. Tap one to see its calls in the feed.
+     dip or rise. Tap one to open its coin page.
    - **Ending soon:** the next three calls to end.
 2. **Search:** callers by name, handle or wallet address, and coins by symbol. With an
    empty box it shows trending coins and top callers. It only filters what is already
@@ -80,14 +80,25 @@ Five tabs, in FOMO's order: Home, Search, Feed, Leaderboard, Profile.
    - Ranges: all time (the default), 30 days, 7 days and 24 hours, by when each call was
      made. *All callers* or *Following*, medals for the top three, and a "Your rank"
      card.
-5. **Profile** (yours) and **caller pages** (anyone's, at `/caller/<wallet>`), one layout:
+5. **Coin pages** (`/coin/<symbol>`, from Home and Search), laid out like FOMO's:
+   - Price, change over the chosen range, and a chart from CoinGecko (1D, 1W, 1M, 3M,
+     1Y) you can drag across to read any point. Dashed lines mark the nearest live dip
+     and rise targets. Private companies have no market, so no chart; a coin whose
+     market price doesn't match PAYtience's (PAXG is priced from the GLD fund) shows none.
+   - Live calls, USD locked and paid upfront.
+   - Tabs: *Holders* (callers with a live call on it, ranked by USD locked, with their
+     share), *Feed* (every call on it) and *About* (what it is, where the price comes
+     from, how dip and rise calls on it work, and its record).
+   - Pinned at the bottom: **Copy a dip** and **Copy a rise**, each opening the
+     best-paying live call on that side that isn't yours.
+6. **Profile** (yours) and **caller pages** (anyone's, at `/caller/<wallet>`), one layout:
    - Avatar, nickname, handle, wallet link and leaderboard rank.
    - Paid upfront, calls and hits.
    - *Live* and *Ended* calls.
    - On your own profile: the device wallet's test USDC, SOL and coins, and **Get 1,000
      test USDC** (the PAYtience faucet, 1-hour cooldown).
    - On anyone else's: **Follow**, kept on the device.
-6. **First launch:** three intro cards narrated by Sprout ("Call it" → "Get paid now" →
+7. **First launch:** three intro cards narrated by Sprout ("Call it" → "Get paid now" →
    "Copy the best callers"), then create the wallet and claim test money in one tap.
 
 Stretch, only if time allows: make your own call from Hunch's price ladder.

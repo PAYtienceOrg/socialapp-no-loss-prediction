@@ -49,6 +49,7 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="c/[id]" />
               <Stack.Screen name="caller/[id]" />
+              <Stack.Screen name="coin/[asset]" />
               <Stack.Screen name="copy/[id]" options={{ presentation: 'modal' }} />
               <Stack.Screen name="welcome" options={{ gestureEnabled: false, animation: 'fade' }} />
             </Stack>

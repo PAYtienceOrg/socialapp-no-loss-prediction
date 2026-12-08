@@ -109,7 +109,7 @@ export default function HomeScreen() {
           <SectionHead title="Coins people are calling" action="Search" onAction={() => router.navigate('/search' as Href)} />
           <View>
             {coins.map((c) => (
-              <AssetRow key={c.asset} asset={c.asset} spot={c.spot} dip={c.dip} rise={c.rise} onPress={() => router.navigate(`/feed?asset=${encodeURIComponent(c.asset)}` as Href)} />
+              <AssetRow key={c.asset} asset={c.asset} spot={c.spot} dip={c.dip} rise={c.rise} onPress={() => router.push(`/coin/${encodeURIComponent(c.asset)}` as Href)} />
             ))}
           </View>
 

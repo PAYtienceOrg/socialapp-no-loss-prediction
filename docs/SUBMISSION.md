@@ -45,6 +45,9 @@ Options pay people for exactly these opinions, but options screens are built for
   - the time left, or whether it hit
 - **Home** shows the biggest payouts right now and the coins people are calling, with
   dips against rises for each.
+- **Coin pages** like FOMO's: a price chart you can drag across, with the crowd's
+  nearest dip and rise targets drawn on it, then *Holders*, *Feed* and *About*, and
+  one-tap buttons to copy the best dip or rise call on that coin.
 - **Copy any call with one hold.**
   - Called It finds the same call, or the closest one open right now, on the live board.
   - It gets a firm quote and signs on your device.
@@ -92,7 +95,8 @@ Options pay people for exactly these opinions, but options screens are built for
    callers".
 2. **0:15–0:40.** Home and the feed:
    - Home: the biggest payouts, and the coins people are calling ("SOL: 12 dips,
-     0 rises")
+     0 rises"); tap SOL for its coin page: the chart with the crowd's dip target on it,
+     and the Holders tab
    - the Feed: who called what, with the "Called it" filter showing calls that hit
 3. **0:40–1:20.** Copy a call:
    - on Home, tap "Get test USDC"
