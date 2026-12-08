@@ -35,19 +35,26 @@ Options pay people for exactly these opinions, but options screens are built for
   - If the call hits, the trade happens at your price: you buy the dip or sell the rise.
   - If it misses, you get back what you locked.
   - The reward is yours either way, and nothing can be liquidated.
+- **Five tabs, laid out like the social trading apps people already use:** Home,
+  Search, Feed, Leaderboard and Profile.
 - **A live social feed read straight from Solana.** Every call on the PAYtience program
   shows:
   - its caller, with a friendly nickname derived from the wallet
-  - what it paid upfront, a live countdown, and how far the price still has to move
-  - whether it hit
-- **What the crowd is calling:** dips against rises for each asset.
+  - whether it's a dip or a rise call
+  - what it paid upfront
+  - the time left, or whether it hit
+- **Home** shows the biggest payouts right now and the coins people are calling, with
+  dips against rises for each.
 - **Copy any call with one hold.**
   - Called It finds the same call, or the closest one open right now, on the live board.
   - It gets a firm quote and signs on your device.
   - The market maker co-signs and broadcasts, and you're paid straight away.
 - **Share any call** as a link or a ready-made post on X. The link opens straight to
   that call, with a Copy button.
-- **A leaderboard and caller pages**, ranked by what callers were paid, with hit rates.
+- **A leaderboard** ranked by what callers were paid, over all time, 30 days, 7 days or
+  24 hours, with hit rates.
+- **Caller pages you can follow.** Following gives you a feed of just those callers.
+- **Search** for callers by name or wallet, and coins by symbol.
 - **Zero setup.** A devnet wallet is made on your device, and one tap gets test USDC.
   The market maker pays the fee and rent, so you need no SOL.
 
@@ -58,10 +65,11 @@ Options pay people for exactly these opinions, but options screens are built for
   payer, and the upfront USDC moves at the same moment.
 
 **Built during the hackathon (8 Dec 2026).** New in this repo (the README lists it file by file):
+- the dark five-tab app (Home, Search, Feed, Leaderboard, Profile)
 - the social feed and crowd view read from chain
 - copy trading against live PAYtience quotes, with snapping to the live board
 - shareable call pages and posts for X
-- the leaderboard and caller pages
+- the leaderboard, caller pages, following and search
 - the device wallet flow and the mascot-led UI
 
 **Existing work we built on (not part of this submission's scoring):**
@@ -82,17 +90,17 @@ Options pay people for exactly these opinions, but options screens are built for
 
 1. **0:00–0:15.** The intro: Sprout says "Call it, get paid right now, copy the best
    callers".
-2. **0:15–0:40.** The feed:
-   - the stats (paid upfront, live calls, callers)
-   - the crowd strip ("SOL: 12 dips, 0 rises")
-   - a live countdown
-   - the "Called it" filter, showing calls that hit
-3. **0:40–1:20.** Copy a SOL dip call:
-   - tap "Get 1,000 test USDC" and pick $100
-   - see "You get paid $4.67 now" and the two outcomes
+2. **0:15–0:40.** Home and the feed:
+   - Home: the biggest payouts, and the coins people are calling ("SOL: 12 dips,
+     0 rises")
+   - the Feed: who called what, with the "Called it" filter showing calls that hit
+3. **0:40–1:20.** Copy a call:
+   - on Home, tap "Get test USDC"
+   - open a WETH or stock call and keep $25
+   - see "You get paid $0.76 now" and the two outcomes
    - hold to call it
    - Sprout cheers, and the new call is in the feed; open it on Solana Explorer
 4. **1:20–1:40.** Share the call: the link opens straight to that call's page with a
    Copy button.
-5. **1:40–2:00.** The leaderboard and the close: "No liquidations. Paid either way.
-   Built on Solana."
+5. **1:40–2:00.** The leaderboard (your rank, the 7-day view), follow a caller, and the
+   close: "No liquidations. Paid either way. Built on Solana."

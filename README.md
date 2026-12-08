@@ -13,14 +13,27 @@ trading), 8 Dec 2026. Runs on **Solana devnet with test money**.
 
 ## What it does
 
-- **Live feed of calls, straight from Solana.**
+Five tabs, in the order social trading apps like FOMO use them: Home, Search, Feed,
+Leaderboard and Profile. The look is dark and dense, with Sprout kept for the friendly
+moments.
+
+- **Home.**
+  - Your test balance, with a "Get test USDC" button.
+  - The biggest payouts right now.
+  - The coins people are calling: live price, and how many open calls say dip or rise.
+  - Calls ending soon.
+- **Search.** Find a caller by name, handle or wallet, or a coin by symbol.
+- **Feed: every call, straight from Solana.**
   - Every PAYtience position on the devnet program is shown as a call: ⬇ *SOL dips to
     $55 by Fri* or ⬆ *NVDA rises to $200 by the 19th*.
-  - Each call shows its caller, when it was made, what it paid upfront, a live
-    countdown and how far the price still has to move.
-  - Filters: Live, Just called, and Called it.
-- **What the crowd is calling.** For each asset, how many open calls say dip and how
-  many say rise.
+  - Each row shows the caller, dip or rise, when it was made, what it paid upfront, and
+    the time left or whether it hit, with a **Copy** button.
+  - Everyone or Following, and Latest, Live and Called it filters.
+- **Leaderboard.** Callers ranked by what they were paid upfront, over all time, 30 days,
+  7 days or 24 hours, with hit rates, medals and your own rank.
+- **Profile.** Your caller page: your record, your test money, and your live and ended
+  calls. Anyone's caller page has the same layout, with a Follow button. Following is
+  kept on the device.
 - **Copy a call with one hold.**
   - Called It takes the same call, or the closest one open right now, from the live
     PAYtience board.
@@ -29,9 +42,8 @@ trading), 8 Dec 2026. Runs on **Solana devnet with test money**.
     co-signs and broadcasts, and the reward lands in the same transaction.
 - **Call pages** at `/c/<position address>`: a share link, a ready-made post for X, and
   a Solana Explorer link.
-- **Leaderboard and caller pages.** Callers are ranked by what they were paid upfront,
-  with hit rates. Nicknames and avatars (e.g. "Sunny Unicorn 🦄") come from the wallet
-  address, so there are no accounts.
+- **No accounts.** Nicknames, handles and avatars (e.g. "Sunny Unicorn 🦄
+  @unicorn_mew") come from the wallet address.
 - **Device wallet and test money.**
   - A devnet keypair is made on the device.
   - One tap gets 1,000 test USDC from the PAYtience faucet.
@@ -80,24 +92,35 @@ Before calling a change done: `npx expo lint` and `npx tsc --noEmit`.
 
 ## Where things are
 
-- `src/app/(tabs)/index.tsx`: the feed (stats, crowd strip, filters, call cards)
+- `src/app/(tabs)/index.tsx`: Home (balance, biggest payouts, coins, ending soon)
+- `src/app/(tabs)/search.tsx`, `feed.tsx`, `leaderboard.tsx` and `profile.tsx`: the
+  other four tabs
+- `src/components/calls.tsx`: feed rows, leaderboard rows, coin rows and payout cards
+- `src/components/profile.tsx`: the profile layout, shared by the Profile tab and
+  `/caller/<wallet>`
 - `src/app/copy/[id].tsx`: copy a call (board snap, outcomes, hold to confirm,
   celebration)
 - `src/app/c/[id].tsx`: a call's own page (share, post on X, Explorer)
-- `src/app/(tabs)/leaders.tsx`, `src/app/caller/[id].tsx`: leaderboard and caller pages
-- `src/app/(tabs)/me.tsx`: device wallet, test money, my calls
+- `src/lib/follow.ts`: who you follow, kept on the device
 - `src/lib/feed.ts`: reads every position from chain; call time, hit or miss, crowd,
   leaderboard
 - `src/lib/copy.ts`: plan against the board, then RFQ → build → sign → co-sign →
   confirm
 - `src/live/*`: PAYtience API client, transaction builder and device wallet
+- `scripts/pages-assets.mjs`: runs after `expo export`. It moves the font files out of
+  `dist/assets/node_modules`, because Cloudflare Pages never uploads a folder with that
+  name.
 
 ## Built during the hackathon, and what's reused
 
 **New for the hackathon** (written 8 Dec 2026):
-- every screen in `src/app/`: feed, copy, call page, leaderboard, caller page, Me, welcome
-- `src/components/calls.tsx`: call cards, crowd strip, status pills, avatars
-- `src/lib/feed.ts`, `copy.ts`, `me.ts`, `share.ts`, `nick.ts`, `format.ts`, `store.ts`
+- every screen in `src/app/`: Home, Search, Feed, Leaderboard, Profile, copy, call page,
+  caller page and welcome
+- `src/components/calls.tsx` and `profile.tsx`: feed, leaderboard and coin rows, status,
+  avatars, and the profile layout
+- `src/lib/feed.ts`, `copy.ts`, `me.ts`, `follow.ts`, `share.ts`, `nick.ts`, `format.ts`
+  and `store.ts`
+- `scripts/pages-assets.mjs`
 - `src/live/client.ts`, plus `fetchAllPositions` in `src/live/chain.ts`
 - `public/index.html` (share previews) and the docs
 
@@ -105,6 +128,8 @@ Before calling a change done: `npx expo lint` and `npx tsc --noEmit`.
 - From PAYtience Mobile:
   - `src/components/Sprout.tsx`, `Icon.tsx`, `Art.tsx` and `ui.tsx`
   - `src/theme/index.ts`
+  - During the hackathon, `ui.tsx` and the theme were reworked into the dark theme. The
+    top bar, tabs, section heads, empty states and new icons were added.
   - `src/live/api.ts`, `chain.ts`, `wallet.ts`, `config.ts` and `polyfills.ts`
   - `src/data/logos.ts`, and the icons and images in `assets/`
 - From Hunch: `src/components/PhoneFrame.tsx`, `HoldButton.tsx` and `Confetti.tsx`, and

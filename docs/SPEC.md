@@ -45,14 +45,25 @@ you holding a coin worth less than you paid. Use these instead:
 
 ## 5. Screens
 
-1. **Feed** (home tab)
-   - **Crowd strip:** per asset, how the crowd is calling it right now ("SOL: 7 call a
-     dip, 3 a rise"), from open calls on chain. Tap an asset to filter the feed.
-   - **Cards**, three filters: *Live* (open, soonest ending first), *Just called* (newest
-     first), *Called it* (ended and hit).
-   - Each card: caller's nickname and avatar, "⬇ SOL dips to $55 by Fri", "got paid
-     $4.10 upfront", live countdown, how far the price is from the target, and a
-     **Copy** button.
+Five tabs, in FOMO's order: Home, Search, Feed, Leaderboard, Profile.
+
+1. **Home**
+   - Your test balance (USDC on the device wallet) and **Get test USDC**, where FOMO has
+     Deposit. Below it: what you've been paid upfront.
+   - **Biggest payouts right now:** a strip of the open calls that paid the most.
+   - **Coins people are calling:** each asset's live price and how many open calls say
+     dip or rise. Tap one to see its calls in the feed.
+   - **Ending soon:** the next three calls to end.
+2. **Search:** callers by name, handle or wallet address, and coins by symbol. With an
+   empty box it shows trending coins and top callers. It only filters what is already
+   loaded, so it adds no RPC calls.
+3. **Feed**
+   - *Everyone* or *Following*.
+   - Filters: *Latest* (newest first), *Live* (open, soonest ending first), *Called it*
+     (ended and hit). A coin filter comes from Home or Search.
+   - Each row, like a trade in FOMO's feed: avatar, nickname, a violet *Dip* or amber
+     *Rise* tag, when it was called, and a **Copy** button. Below: "SOL dips to $55",
+     the end date, the time left or the result, and the upfront pay in teal.
 2. **Call page** (`/c/<position address>`): the full card, a price-vs-target bar, outcomes
    in plain words, a Solana Explorer link, **Copy this call** and **Share**. This is the
    URL people paste into X or Telegram.
@@ -63,19 +74,23 @@ you holding a coin worth less than you paid. Use these instead:
    - "You get paid $X now" from the board, then a hold-to-confirm button. Holding asks
      for a firm quote, signs and sends.
    - Sprout cheers, coins rain (confetti), then a share card.
-4. **Leaderboard:** callers ranked by total rewards earned, then by number of calls, with
-   a hit rate (by market price until final prices are posted). Tap a caller to see their
-   calls.
-5. **Me:**
-   - The device wallet, with test USDC and SOL balances.
-   - **Get test money** (the PAYtience faucet: 1,000 test USDC, test coins, a little SOL;
-     1-hour cooldown).
-   - My calls, live and ended.
+4. **Leaderboard:**
+   - Callers ranked by what they were paid upfront, then by number of calls, with a hit
+     rate (by market price until final prices are posted).
+   - Ranges: all time (the default), 30 days, 7 days and 24 hours, by when each call was
+     made. *All callers* or *Following*, medals for the top three, and a "Your rank"
+     card.
+5. **Profile** (yours) and **caller pages** (anyone's, at `/caller/<wallet>`), one layout:
+   - Avatar, nickname, handle, wallet link and leaderboard rank.
+   - Paid upfront, calls and hits.
+   - *Live* and *Ended* calls.
+   - On your own profile: the device wallet's test USDC, SOL and coins, and **Get 1,000
+     test USDC** (the PAYtience faucet, 1-hour cooldown).
+   - On anyone else's: **Follow**, kept on the device.
 6. **First launch:** three intro cards narrated by Sprout ("Call it" → "Get paid now" →
    "Copy the best callers"), then create the wallet and claim test money in one tap.
 
-Stretch, only if time allows: make your own call from Hunch's price ladder; follow a
-caller (stored on the device).
+Stretch, only if time allows: make your own call from Hunch's price ladder.
 
 ## 6. Look and feel: fun, with a mascot
 
@@ -83,9 +98,15 @@ caller (stored on the device).
   with moods, poses and props). It narrates the intro, says "Called it!" on hits,
   holds a coin when you're paid, has the sweat prop when a call is close to its
   target, and sleeps on empty states.
-- **Style:** the PAYtience sticker look from the mobile app. Navy ink outlines, hard
-  offset shadows, a sky gradient world, smiley gold coins, Fredoka headlines, Nunito
-  body text.
+- **Style:** dark and dense, with layout patterns from social trading apps like FOMO:
+  - a big balance on Home
+  - compact feed rows with colored action tags
+  - leaderboard time ranges with your rank
+  - underlined tabs and a five-tab bar
+
+  We borrow patterns only, not FOMO's name, art or wording. Colours: dip is violet, rise
+  amber, the upfront reward teal, and never red or green. Fredoka is for the logo and big
+  moments, Nunito for text. Sprout keeps its navy outline on the dark background.
 - **Motion:** confetti or a coin shower on a copy, a pulsing countdown in the last hour,
   haptics on phone.
 - **Desktop web:** the app shows in a phone-sized frame (Hunch's `PhoneFrame`).
