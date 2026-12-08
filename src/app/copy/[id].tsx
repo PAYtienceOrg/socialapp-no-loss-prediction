@@ -8,7 +8,7 @@ import { Confetti } from '@/components/Confetti';
 import { HoldButton } from '@/components/HoldButton';
 import { Sprout } from '@/components/Sprout';
 import { Badge, Button, Card, Chip, Gap, Header, Row, Screen, T } from '@/components/ui';
-import { planCopy, sendCopy, type Plan, type Sent, type Step } from '@/lib/copy';
+import { CopyError, planCopy, sendCopy, type Plan, type Sent, type Step } from '@/lib/copy';
 import { useFeed } from '@/lib/feed';
 import { day, money, pct, qty, usd, when } from '@/lib/format';
 import { claimTestMoney, faucetWait, useMe } from '@/lib/me';
@@ -16,7 +16,7 @@ import { postOnX, shareCall } from '@/lib/share';
 import { explorerTx, explorerAddr } from '@/live/config';
 import { colors, fonts, radius, space } from '@/theme';
 
-const AMOUNTS = [25, 100, 250];
+const AMOUNTS = [25, 50, 100];
 const STEP_TEXT: Record<Step, string> = {
   quote: 'Getting your offer…',
   sign: 'Signing on this device…',
@@ -29,11 +29,11 @@ export default function CopyScreen() {
   const { calls, health } = useFeed();
   const { address, balances } = useMe();
   const original = calls.find((c) => c.address === id);
-  const [amountUsd, setAmountUsd] = useState(100);
+  const [amountUsd, setAmountUsd] = useState(25);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
   const [step, setStep] = useState<Step | null>(null);
-  const [sendError, setSendError] = useState<string | null>(null);
+  const [sendError, setSendError] = useState<{ msg: string; detail?: string } | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
   const [claiming, setClaiming] = useState(false);
   const [claimMsg, setClaimMsg] = useState<string | null>(null);
@@ -163,7 +163,7 @@ export default function CopyScreen() {
                   const r = await sendCopy(plan, setStep);
                   setSent(r);
                 } catch (e) {
-                  setSendError(e instanceof Error ? e.message : String(e));
+                  setSendError({ msg: e instanceof Error ? e.message : String(e), detail: e instanceof CopyError && e.detail !== e.message ? e.detail : undefined });
                   setAttempt((n) => n + 1);
                 } finally {
                   setStep(null);
@@ -263,7 +263,15 @@ export default function CopyScreen() {
           </Card>
 
           <Gap />
-          {short ? (
+          {short && needToken === 'SOL' ? (
+            <Card color={colors.blueSoft}>
+              <T v="bodyBold">This rise call locks {lockText}, and this wallet has {have == null ? '…' : `${qty(have)} SOL`}.</T>
+              <T v="small" style={{ marginTop: 4 }}>
+                Devnet SOL can’t be handed out here. Copy a dip call instead: it only needs test USDC.
+              </T>
+            </Card>
+          ) : null}
+          {short && needToken !== 'SOL' ? (
             <Card color={colors.blueSoft}>
               <T v="bodyBold">
                 You need {lockText} of test money. You have {have == null ? '…' : needToken === 'USDC' ? usd(have) : `${qty(have)} ${needToken}`}.
@@ -293,7 +301,8 @@ export default function CopyScreen() {
           ) : null}
           {sendError ? (
             <Card color={colors.warnSoft} style={{ marginTop: space.md }}>
-              <T v="bodyBold">{sendError}</T>
+              <T v="bodyBold">{sendError.msg}</T>
+              {sendError.detail ? <T v="tiny">Details: {sendError.detail}</T> : null}
             </Card>
           ) : null}
         </>

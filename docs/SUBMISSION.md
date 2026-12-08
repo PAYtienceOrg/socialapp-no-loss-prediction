@@ -58,7 +58,7 @@ Options pay people for exactly these opinions, but options screens are built for
 - A call opens in one transaction: the user signs, the market maker co-signs as fee
   payer, and the upfront USDC moves at the same moment.
 
-**Built during the hackathon (8 Dec 2026).** All of this repo is new:
+**Built during the hackathon (8 Dec 2026).** New in this repo (the README lists it file by file):
 - the social feed and crowd view read from chain
 - copy trading against live PAYtience quotes, with snapping to the live board
 - shareable call pages and posts for X
@@ -68,9 +68,10 @@ Options pay people for exactly these opinions, but options screens are built for
 **Existing work we built on (not part of this submission's scoring):**
 - the PAYtience Solana program (devnet `BeytdpJYSGP1oFRxEiBLkSRGuW6HW3Pk9dqSZCuSteQ9`)
 - the quote backend and market-maker desk
-- components adapted from our earlier prototypes, with credit in the README: the Sprout
-  mascot, theme, transaction builder and device wallet from PAYtience Mobile, and the
-  phone frame, hold button and confetti from Hunch
+- files copied or adapted from our earlier apps, listed in the README:
+  - from PAYtience Mobile: the Sprout mascot, UI kit and theme, API client, transaction
+    builder and device wallet
+  - from Hunch: the phone frame, hold button, confetti and price-history helper
 
 **Honest notes.**
 - It's devnet only, and all money is test money.

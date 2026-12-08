@@ -76,6 +76,19 @@ export async function planCopy(call: Pick<Call, 'asset' | 'dir' | 'target' | 'ex
 
 export type Step = 'quote' | 'sign' | 'cosign' | 'confirm';
 
+/** A calm message for the screen, with the raw reason kept as `detail` for the small print. */
+export class CopyError extends Error {
+  detail: string;
+  constructor(e: unknown) {
+    const raw = e instanceof Error ? e.message : String(e);
+    // A failed simulation with "insufficient funds" (token error 0x1) at co-sign time means the market maker
+    // can't back this size right now: on devnet that is usually its SOL running low.
+    const makerShort = /custom program error: 0x1\b|insufficient lamports/i.test(raw);
+    super(makerShort ? 'The market maker can’t back this call right now. Nothing was taken. Try $25, or copy a BTC, ETH or stock call.' : friendly(e));
+    this.detail = raw;
+  }
+}
+
 export type Sent = { address: string; signature: string | null; reward: number; call: Call };
 
 export async function sendCopy(plan: Plan, onStep: (s: Step) => void): Promise<Sent> {
@@ -90,9 +103,9 @@ export async function sendCopy(plan: Plan, onStep: (s: Step) => void): Promise<S
   const quote = await api
     .rfq({ asset: plan.asset, product: plan.product, fixedPrice, expiryTs: plan.expiryTs, amount: amountBase, userPubkey: kp.publicKey.toBase58(), nonce })
     .catch((e) => {
-      throw new Error(friendly(e));
+      throw new CopyError(e);
     });
-  if (quote.type === 'rfq_decline') throw new Error(friendly(new Error(quote.reason)));
+  if (quote.type === 'rfq_decline') throw new CopyError(new Error(quote.reason));
 
   const params = {
     user: kp.publicKey,
@@ -128,7 +141,7 @@ export async function sendCopy(plan: Plan, onStep: (s: Step) => void): Promise<S
   } catch (e) {
     // never say "nothing was taken" without checking: the deal may have landed anyway
     const landed = await fetchPosition(address).catch(() => null);
-    if (!landed) throw new Error(friendly(e));
+    if (!landed) throw new CopyError(e);
   }
 
   const reward = Number(quote.yield_amount) / 1e6;

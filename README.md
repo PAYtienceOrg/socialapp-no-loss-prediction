@@ -92,13 +92,23 @@ Before calling a change done: `npx expo lint` and `npx tsc --noEmit`.
 
 ## Built during the hackathon, and what's reused
 
-Everything in this repo was written on 8 Dec 2026. Reused, with credit:
+**New for the hackathon** (written 8 Dec 2026):
+- every screen in `src/app/`: feed, copy, call page, leaderboard, caller page, Me, welcome
+- `src/components/calls.tsx`: call cards, crowd strip, status pills, avatars
+- `src/lib/feed.ts`, `copy.ts`, `me.ts`, `share.ts`, `nick.ts`, `format.ts`, `store.ts`
+- `src/live/client.ts`, plus `fetchAllPositions` in `src/live/chain.ts`
+- `public/index.html` (share previews) and the docs
 
-- From PAYtience Mobile: the Sprout mascot, theme and UI kit, the transaction builder,
-  the API client and the device wallet.
-- From Hunch: the phone frame, hold button, confetti and price-history helper.
-- The PAYtience Solana program, backend and market-maker desk, which predate the
-  hackathon.
+**Copied or adapted from our earlier apps** (they predate the hackathon):
+- From PAYtience Mobile:
+  - `src/components/Sprout.tsx`, `Icon.tsx`, `Art.tsx` and `ui.tsx`
+  - `src/theme/index.ts`
+  - `src/live/api.ts`, `chain.ts`, `wallet.ts`, `config.ts` and `polyfills.ts`
+  - `src/data/logos.ts`, and the icons and images in `assets/`
+- From Hunch: `src/components/PhoneFrame.tsx`, `HoldButton.tsx` and `Confetti.tsx`, and
+  `src/lib/history.ts` and `haptics.ts`
+- The PAYtience Solana program, backend and market-maker desk that Called It trades
+  against
 
 ## Docs
 

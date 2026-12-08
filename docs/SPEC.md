@@ -127,10 +127,10 @@ So:
 
 ## 9. Built during the hackathon, and what's reused
 
-Everything in this repo is new as of 8 Dec 2026. Reused, and credited in the
-submission:
+The README lists, file by file, what is new (written 8 Dec 2026) and what was copied or
+adapted from our earlier apps:
+- from PAYtience Mobile: Sprout, the UI kit and theme, the API client, the transaction
+  builder and the device wallet
+- from Hunch: the phone frame, hold button, confetti and price-history helper
 
-- From Hunch (`socialapp-option`): the price formatting, chart and share-card code.
-- From `mobileapp-paytience`: the Sprout mascot, theme, chain decoder, transaction
-  builder, API client and device wallet.
-- The PAYtience program, backend and market-maker desk, which predate the hackathon.
+The PAYtience program, backend and market-maker desk predate the hackathon.
