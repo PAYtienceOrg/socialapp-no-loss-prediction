@@ -1,28 +1,106 @@
 # Called It
 
-**Get paid to call it.** A social prediction app on Solana devnet. Every call is a real
+**Get paid to call it.** A social prediction app on Solana. Every call is a real
 [PAYtience](https://api.paytience.app/health) deal:
 - you're paid in USDC the moment you call
 - nothing can be liquidated
 - you can copy any caller in one tap
 
 Built for the Solana Perps and Prediction Markets hackathon (Consumer: social and copy
-trading), 8 Dec 2026.
+trading), 8 Dec 2026. Runs on **Solana devnet with test money**.
 
-## Docs
+## What it does
 
-- [docs/SPEC.md](docs/SPEC.md): what the app does, its screens, wording rules, data
-  sources, and what's reused
-- [docs/PLAN.md](docs/PLAN.md): the build timeline to the 4:00pm ET deadline, the cut
-  order, the risks, and what needs sign-off
-- [docs/SUBMISSION.md](docs/SUBMISSION.md): the submission text and demo video script
-- [AGENTS.md](AGENTS.md): Expo working rules for this repo
+- **Live feed of calls, straight from Solana.**
+  - Every PAYtience position on the devnet program is shown as a call: ⬇ *SOL dips to
+    $55 by Fri* or ⬆ *NVDA rises to $200 by the 19th*.
+  - Each call shows its caller, when it was made, what it paid upfront, a live
+    countdown and how far the price still has to move.
+  - Filters: Live, Just called, and Called it.
+- **What the crowd is calling.** For each asset, how many open calls say dip and how
+  many say rise.
+- **Copy a call with one hold.**
+  - Called It takes the same call, or the closest one open right now, from the live
+    PAYtience board.
+  - It gets a firm quote and builds `open_position`, with the market maker as fee payer.
+  - It signs on the device and sends the transaction to `POST /sign`. The market maker
+    co-signs and broadcasts, and the reward lands in the same transaction.
+- **Call pages** at `/c/<position address>`: a share link, a ready-made post for X, and
+  a Solana Explorer link.
+- **Leaderboard and caller pages.** Callers are ranked by what they were paid upfront,
+  with hit rates. Nicknames and avatars (e.g. "Sunny Unicorn 🦄") come from the wallet
+  address, so there are no accounts.
+- **Device wallet and test money.**
+  - A devnet keypair is made on the device.
+  - One tap gets 1,000 test USDC from the PAYtience faucet.
+  - The market maker pays fees and rent, so a dip call needs no SOL.
+- **Sprout**, the PAYtience mascot, guides you through it.
+
+### How a call works
+
+| Call | PAYtience deal | You lock | Paid now | If it hits | If it misses |
+|---|---|---|---|---|---|
+| ⬇ Dips to $X | Buy Low | USDC | USDC reward | you buy the coin at $X | your USDC comes back |
+| ⬆ Rises to $X | Sell High | the coin | USDC reward | you sell the coin at $X | your coin comes back |
+
+The reward is yours either way. A call that hits trades at your price, even if the
+market keeps going.
+
+### Hit or miss
+
+A call is judged against the settlement price PAYtience posts on chain. Devnet has no
+posted prices yet, so until one is posted, an ended call is judged by the market price
+when it ended (Coinbase candles, or CoinGecko for stock tokens), and the app says so.
 
 ## Run it
-
-Not built yet. The plan is an Expo SDK 58 app:
 
 ```bash
 npm install
 npx expo start --web   # or scan the QR code with Expo Go
 ```
+
+To build and deploy the web app:
+
+```bash
+npx expo export -p web
+npx wrangler pages deploy dist --project-name calledit --branch main
+```
+
+Optional environment variables:
+
+| Variable | Default |
+|---|---|
+| `EXPO_PUBLIC_API_URL` | `https://api.paytience.app` |
+| `EXPO_PUBLIC_SOLANA_RPC` | `https://api.devnet.solana.com` |
+| `EXPO_PUBLIC_SITE_URL` | `https://calledit.pages.dev` (share links from the phone app) |
+
+Before calling a change done: `npx expo lint` and `npx tsc --noEmit`.
+
+## Where things are
+
+- `src/app/(tabs)/index.tsx`: the feed (stats, crowd strip, filters, call cards)
+- `src/app/copy/[id].tsx`: copy a call (board snap, outcomes, hold to confirm,
+  celebration)
+- `src/app/c/[id].tsx`: a call's own page (share, post on X, Explorer)
+- `src/app/(tabs)/leaders.tsx`, `src/app/caller/[id].tsx`: leaderboard and caller pages
+- `src/app/(tabs)/me.tsx`: device wallet, test money, my calls
+- `src/lib/feed.ts`: reads every position from chain; call time, hit or miss, crowd,
+  leaderboard
+- `src/lib/copy.ts`: plan against the board, then RFQ → build → sign → co-sign →
+  confirm
+- `src/live/*`: PAYtience API client, transaction builder and device wallet
+
+## Built during the hackathon, and what's reused
+
+Everything in this repo was written on 8 Dec 2026. Reused, with credit:
+
+- From PAYtience Mobile: the Sprout mascot, theme and UI kit, the transaction builder,
+  the API client and the device wallet.
+- From Hunch: the phone frame, hold button, confetti and price-history helper.
+- The PAYtience Solana program, backend and market-maker desk, which predate the
+  hackathon.
+
+## Docs
+
+[docs/SPEC.md](docs/SPEC.md) (product), [docs/PLAN.md](docs/PLAN.md) (build plan),
+[docs/SUBMISSION.md](docs/SUBMISSION.md) (submission text and demo script).

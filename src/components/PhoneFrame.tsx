@@ -60,6 +60,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
     boxShadow: '0 24px 60px rgba(27, 33, 66, 0.25)',
   },
-  screen: { flex: 1, borderRadius: 46, overflow: 'hidden', backgroundColor: colors.chalk },
+  screen: { flex: 1, borderRadius: 46, overflow: 'clip' as 'hidden', backgroundColor: colors.chalk },
   caption: { fontFamily: fonts.body, fontSize: 13, color: colors.slate },
 });

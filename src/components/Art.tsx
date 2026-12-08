@@ -48,7 +48,7 @@ export function CloudShape({ width = 120, opacity = 1 }: { width?: number; opaci
 /** Sky gradient with outlined clouds, optional cream grid floor. */
 export function SkyBackground({ floor = false, clouds = true }: { floor?: boolean; clouds?: boolean }) {
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
       <LinearGradient colors={[colors.skyTop, colors.skyBottom]} style={StyleSheet.absoluteFill} />
       {clouds && (
         <>

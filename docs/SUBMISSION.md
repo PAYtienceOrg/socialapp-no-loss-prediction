@@ -1,74 +1,98 @@
-# Hackathon submission draft
+# Hackathon submission
 
 Solana Perps and Prediction Markets hackathon · Consumer: social and copy trading.
-Finalise the links after deploying.
+Paste the fields below into the submit form.
 
-## Title
+## Project name
 
-**Called It: get paid to call it, and copy the callers who are right**
+Called It
 
 ## One-liner
 
-A social prediction app where every call is a real options deal on Solana: you're paid in
-USDC the moment you call, there are no liquidations, and you can copy any caller in one tap.
+A social prediction app where every call is a real options deal on Solana: you're paid
+in USDC the moment you call, nothing can be liquidated, and you can copy any caller with
+one hold.
+
+## Links
+
+- **Live demo:** LIVE_URL (Solana devnet, test money; tap "Get 1,000 test USDC", then
+  copy any call)
+- **GitHub:** https://github.com/PAYtienceOrg/socialapp-no-loss-prediction (make it
+  public before submitting, or leave this link out)
+- **Video:** optional
 
 ## Description
 
-**The problem.** Prediction markets make you stake everything on being right, and perps
-liquidate you. Most people with a price opinion ("SOL dips to $55 this week") have no
-simple, social way to act on it.
+**The problem.** People have opinions about prices ("SOL dips to $55 this week"), but
+acting on them means one of two bad options:
+- a prediction market, where you risk the whole stake on being right
+- a perp, which can liquidate you
+
+Options pay people for exactly these opinions, but options screens are built for traders.
 
 **What Called It does.**
-- You make a call, like *SOL dips to $55 by Friday* or *NVDA rises to $200 by the 19th*,
-  and a market maker pays you in USDC upfront, in the same transaction.
-- If the call hits, the trade happens at your price: you buy the dip or sell the rise.
-  If it misses, you get back what you locked.
-- The reward is yours either way, and nothing can be liquidated.
-- The feed shows real calls from Solana as they happen, and what the crowd is calling
-  on each asset. A leaderboard ranks callers by calls that hit.
-- Any call can be copied in one tap, or shared as a link that opens straight into the
-  copy screen.
+- **Make a call**, like *⬇ SOL dips to $55 by Fri* or *⬆ NVDA rises to $200 by the
+  19th*. A market maker pays you USDC upfront, in the same transaction.
+  - If the call hits, the trade happens at your price: you buy the dip or sell the rise.
+  - If it misses, you get back what you locked.
+  - The reward is yours either way, and nothing can be liquidated.
+- **A live social feed read straight from Solana.** Every call on the PAYtience program
+  shows:
+  - its caller, with a friendly nickname derived from the wallet
+  - what it paid upfront, a live countdown, and how far the price still has to move
+  - whether it hit
+- **What the crowd is calling:** dips against rises for each asset.
+- **Copy any call with one hold.**
+  - Called It finds the same call, or the closest one open right now, on the live board.
+  - It gets a firm quote and signs on your device.
+  - The market maker co-signs and broadcasts, and you're paid straight away.
+- **Share any call** as a link or a ready-made post on X. The link opens straight to
+  that call, with a Copy button.
+- **A leaderboard and caller pages**, ranked by what callers were paid, with hit rates.
+- **Zero setup.** A devnet wallet is made on your device, and one tap gets test USDC.
+  The market maker pays the fee and rent, so you need no SOL.
 
 **Why Solana.**
-- Every call is a program account on Solana, so the feed, the hit rates and the
-  leaderboard come from public chain data, with no database to trust.
-- A call opens in one transaction: the market maker co-signs and pays the fee and rent,
-  so a dip call needs only USDC.
-- The feed is from devnet, where most early calls came from our own test wallets.
+- Every call is a program account on Solana, so the feed, hit rates and leaderboard
+  come from public chain data, with no database to trust.
+- A call opens in one transaction: the user signs, the market maker co-signs as fee
+  payer, and the upfront USDC moves at the same moment.
 
-**Built during the hackathon (8 Dec 2026).** This repo is new:
+**Built during the hackathon (8 Dec 2026).** All of this repo is new:
 - the social feed and crowd view read from chain
-- copy trading against live PAYtience quotes
-- call pages with shareable links and share cards
-- the leaderboard
-- the intro and the fun, mascot-led UI
+- copy trading against live PAYtience quotes, with snapping to the live board
+- shareable call pages and posts for X
+- the leaderboard and caller pages
+- the device wallet flow and the mascot-led UI
 
 **Existing work we built on (not part of this submission's scoring):**
 - the PAYtience Solana program (devnet `BeytdpJYSGP1oFRxEiBLkSRGuW6HW3Pk9dqSZCuSteQ9`)
 - the quote backend and market-maker desk
-- components adapted from our earlier prototypes: the Sprout mascot, theme, transaction
-  builder and device wallet from PAYtience Mobile, and formatting and share code from
-  Hunch
+- components adapted from our earlier prototypes, with credit in the README: the Sprout
+  mascot, theme, transaction builder and device wallet from PAYtience Mobile, and the
+  phone frame, hold button and confetti from Hunch
 
-**Devnet only.** All money in the app is test money from a built-in faucet.
+**Honest notes.**
+- It's devnet only, and all money is test money.
+- Most early calls in the feed came from our own test wallets.
+- Devnet has no posted settlement prices yet, so ended calls are judged by the market
+  price at the end date, and the app says so.
 
-## Links
+## Demo video script (about 2 minutes, optional)
 
-- Live demo: placeholder `https://calledit.pages.dev` (the real URL comes from the deploy)
-- GitHub: `https://github.com/PAYtienceOrg/Socialapp-no-loss-prediction` (public before
-  submitting?)
-- Video: optional (the rules need only one link)
-
-## Demo video script (about 2 minutes)
-
-1. **0:00–0:15.** Sprout's intro: "Got a hunch about a price? Call it, and get paid now."
-2. **0:15–0:40.** The feed: real calls on Solana devnet, the crowd strip ("7 call a SOL
-   dip"), a live countdown, and the "Called it" filter showing calls that hit by market
-   price.
-3. **0:40–1:20.** Tap **Copy** on a SOL dip call. Pick $100, see "you get paid $X now",
-   then hold to confirm. Sprout cheers, coins rain, and the new call appears at the top
-   of the feed. Open it on Solana Explorer.
-4. **1:20–1:40.** Share the call: show the share card and the link opening straight into
-   the copy screen.
-5. **1:40–2:00.** The leaderboard and the close: "No liquidations, ever. Paid either
-   way. Built on Solana."
+1. **0:00–0:15.** The intro: Sprout says "Call it, get paid right now, copy the best
+   callers".
+2. **0:15–0:40.** The feed:
+   - the stats (paid upfront, live calls, callers)
+   - the crowd strip ("SOL: 12 dips, 0 rises")
+   - a live countdown
+   - the "Called it" filter, showing calls that hit
+3. **0:40–1:20.** Copy a SOL dip call:
+   - tap "Get 1,000 test USDC" and pick $100
+   - see "You get paid $4.67 now" and the two outcomes
+   - hold to call it
+   - Sprout cheers, and the new call is in the feed; open it on Solana Explorer
+4. **1:20–1:40.** Share the call: the link opens straight to that call's page with a
+   Copy button.
+5. **1:40–2:00.** The leaderboard and the close: "No liquidations. Paid either way.
+   Built on Solana."
