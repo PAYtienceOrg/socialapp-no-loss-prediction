@@ -4,10 +4,12 @@ import { useMemo, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar, CallRow, useNow } from '@/components/calls';
+import { PriceChart } from '@/components/PriceChart';
 import { Button, Empty, Row, Segmented, T } from '@/components/ui';
-import { leaderboard, useFeed } from '@/lib/feed';
+import { finalKey, leaderboard, useFeed, type Call, type Final } from '@/lib/feed';
 import { toggleFollow, useFollowing } from '@/lib/follow';
-import { money, qty, short, usd } from '@/lib/format';
+import { money, qty, short, usd, when } from '@/lib/format';
+import type { Point } from '@/lib/history';
 import { claimTestMoney, faucetWait, refreshBalances, useMe } from '@/lib/me';
 import { caller, handle } from '@/lib/nick';
 import { explorerAddr } from '@/live/config';
@@ -64,6 +66,8 @@ export function ProfileView({ address, self }: { address: string; self?: boolean
         <Stat big={stats?.judged ? `${stats.hits}/${stats.judged}` : '–'} small="hits" />
       </View>
 
+      <PnlCard calls={theirs} finals={finals} now={now} />
+
       {self ? <Balances /> : null}
 
       <View style={{ marginTop: space.lg }}>
@@ -87,6 +91,81 @@ export function ProfileView({ address, self }: { address: string; self?: boolean
         />
       ) : null}
     </>
+  );
+}
+
+/**
+ * Profit and loss over time, compared with just holding what each call locked: the upfront pay lands
+ * when a call is made; when a call that hit ends, it adds what that outcome was worth at the final
+ * price (buying lower and then it fell further, or selling at the target and it rose further).
+ */
+function pnlOf(calls: Call[], finals: Record<string, Final>, now: number) {
+  const events: { t: number; d: number }[] = [];
+  let paid = 0;
+  let results = 0;
+  for (const c of calls) {
+    const t0 = Math.min(now, c.calledAt ?? c.endsAt - 7 * 86_400_000);
+    events.push({ t: t0, d: c.reward });
+    paid += c.reward;
+    if (c.endsAt > now) continue;
+    const f = finals[finalKey(c)];
+    if (!f) continue;
+    let d = 0;
+    if (c.dir === 'dip' && f.price <= c.target) d = (c.stake / c.target) * f.price - c.stake;
+    if (c.dir === 'rise' && f.price >= c.target) d = (c.target - f.price) * c.stake;
+    if (d !== 0) {
+      events.push({ t: c.endsAt, d });
+      results += d;
+    }
+  }
+  events.sort((a, b) => a.t - b.t);
+  const points: Point[] = [];
+  let v = 0;
+  if (events.length) points.push({ t: events[0].t - 3_600_000, p: 0 });
+  for (const e of events) {
+    points.push({ t: e.t, p: v });
+    v += e.d;
+    points.push({ t: e.t, p: v });
+  }
+  if (events.length) points.push({ t: Math.max(now, events[events.length - 1].t + 1), p: v });
+  return { points, total: v, paid, results };
+}
+
+function PnlCard({ calls, finals, now }: { calls: Call[]; finals: Record<string, Final>; now: number }) {
+  const pnl = useMemo(() => pnlOf(calls, finals, now), [calls, finals, now]);
+  const [scrub, setScrub] = useState<Point | null>(null);
+  const v = scrub?.p ?? pnl.total;
+  const color = v >= 0 ? colors.reward : colors.dip;
+  const sign = (n: number) => `${n < 0 ? '−' : '+'}${money(Math.abs(n))}`;
+  return (
+    <View style={styles.card}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T v="label">Profit & loss</T>
+        <T v="tiny">{scrub ? when(scrub.t) : 'all time'}</T>
+      </Row>
+      <Text style={[styles.pnl, { color }]}>{sign(v)}</Text>
+      <Text style={styles.sub}>
+        <Text style={{ color: colors.reward }}>{sign(pnl.paid)}</Text> paid upfront
+        {pnl.results ? (
+          <>
+            {' · '}
+            <Text style={{ color: pnl.results < 0 ? colors.dip : colors.reward }}>{sign(pnl.results)}</Text> from calls that hit
+          </>
+        ) : null}
+      </Text>
+      {pnl.points.length >= 3 ? (
+        <View style={{ marginTop: space.md }}>
+          <PriceChart points={pnl.points} color={color} height={150} onScrub={setScrub} />
+        </View>
+      ) : (
+        <T v="small" style={{ marginTop: space.md }}>
+          No calls yet, so nothing to chart.
+        </T>
+      )}
+      <T v="tiny" style={{ marginTop: space.sm }}>
+        Compared with just holding what each call locked. Live calls count their upfront pay only.
+      </T>
+    </View>
   );
 }
 
@@ -173,6 +252,7 @@ const styles = StyleSheet.create({
   stat: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, paddingVertical: space.md, paddingHorizontal: space.sm, alignItems: 'center', gap: 2 },
   statBig: { fontFamily: fonts.bodyBold, fontSize: 18, fontVariant: ['tabular-nums'] },
   statSmall: { fontFamily: fonts.body, fontSize: 12, color: colors.textDim },
+  pnl: { fontFamily: fonts.bodyBold, fontSize: 30, letterSpacing: -0.5, marginTop: space.xs, fontVariant: ['tabular-nums'] },
   card: { marginTop: space.lg, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg },
   bal: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text, fontVariant: ['tabular-nums'] },
 });

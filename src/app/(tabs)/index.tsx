@@ -1,37 +1,39 @@
-// Home: your test balance, the biggest payouts right now, the coins people are calling, and what ends soon.
+// Home: your test balance, the biggest payouts right now, and the coins people are calling.
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AssetRow, Avatar, CallRow, TopCallCard, useNow } from '@/components/calls';
+import { AssetRow, Avatar, TopCallCard, useNow } from '@/components/calls';
 import { Sprout } from '@/components/Sprout';
-import { Button, Empty, Screen, SectionHead, T, TopBar } from '@/components/ui';
+import { Button, Chip, Empty, Screen, SectionHead, T, TopBar } from '@/components/ui';
+import { COIN_GROUPS, inGroup, type CoinGroup } from '@/data/coins';
 import { crowd, refreshFeed, spotOf, useFeed } from '@/lib/feed';
 import { money } from '@/lib/format';
 import { claimTestMoney, faucetWait, useMe } from '@/lib/me';
 import { colors, fonts, radius, space } from '@/theme';
 
 export default function HomeScreen() {
-  const { status, error, health, calls, finals } = useFeed();
+  const { status, error, health, calls } = useFeed();
   const { address, balances } = useMe();
   const now = useNow(15_000);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [group, setGroup] = useState<CoinGroup>('all');
 
   const usdc = health?.usdc_mint && balances ? (balances.byMint[health.usdc_mint] ?? 0) : 0;
   const [whole, cents] = usdc.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split('.');
   const myPaid = useMemo(() => calls.filter((c) => c.user === address).reduce((s, c) => s + c.reward, 0), [calls, address]);
   const live = useMemo(() => calls.filter((c) => c.endsAt > now), [calls, now]);
   const top = useMemo(() => [...live].sort((a, b) => b.reward - a.reward).slice(0, 8), [live]);
-  const endingSoon = useMemo(() => [...live].sort((a, b) => a.endsAt - b.endsAt).slice(0, 3), [live]);
   const coins = useMemo(() => {
     const byAsset = new Map(crowd(calls, now).map((c) => [c.asset, c]));
     const listed = (health?.assets ?? []).map((a) => a.asset);
     const names = [...new Set([...byAsset.keys(), ...listed])];
     return names
+      .filter((asset) => inGroup(group, asset, health?.assets?.find((a) => a.asset === asset)))
       .map((asset) => ({ asset, spot: spotOf(health, asset), dip: byAsset.get(asset)?.dip ?? 0, rise: byAsset.get(asset)?.rise ?? 0 }))
       .sort((a, b) => b.dip + b.rise - (a.dip + a.rise));
-  }, [calls, health, now]);
+  }, [calls, health, now, group]);
   const callers = useMemo(() => new Set(calls.map((c) => c.user)).size, [calls]);
   const paidAll = useMemo(() => calls.reduce((s, c) => s + c.reward, 0), [calls]);
   const wait = faucetWait('USDC');
@@ -107,16 +109,17 @@ export default function HomeScreen() {
           </ScrollView>
 
           <SectionHead title="Coins people are calling" action="Search" onAction={() => router.navigate('/search' as Href)} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingBottom: space.sm }}>
+            {COIN_GROUPS.map((g) => (
+              <Chip key={g.key} label={g.label} selected={group === g.key} onPress={() => setGroup(g.key)} />
+            ))}
+          </ScrollView>
           <View>
+            {!coins.length ? <T v="small" style={{ paddingVertical: space.lg }} center>No coins in this group yet.</T> : null}
             {coins.map((c) => (
               <AssetRow key={c.asset} asset={c.asset} spot={c.spot} dip={c.dip} rise={c.rise} onPress={() => router.push(`/coin/${encodeURIComponent(c.asset)}` as Href)} />
             ))}
           </View>
-
-          <SectionHead icon="⏳" title="Ending soon" action="All live calls" onAction={() => router.navigate('/feed?show=live' as Href)} />
-          {endingSoon.map((c) => (
-            <CallRow key={c.address} c={c} health={health} finals={finals} now={now} me={address} />
-          ))}
 
           <T v="tiny" center style={{ marginTop: space.lg }}>
             {money(paidAll)} paid upfront · {live.length} live calls · {callers} callers · all on Solana devnet

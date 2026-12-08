@@ -52,15 +52,16 @@ Five tabs, in FOMO's order: Home, Search, Feed, Leaderboard, Profile.
      Deposit. Below it: what you've been paid upfront.
    - **Biggest payouts right now:** a strip of the open calls that paid the most.
    - **Coins people are calling:** each asset's live price and how many open calls say
-     dip or rise. Tap one to open its coin page.
-   - **Ending soon:** the next three calls to end.
+     dip or rise. Chips filter by All, Crypto, Stocks (stocks, funds, metals) or
+     Pre-IPO. Tap one to open its coin page.
 2. **Search:** callers by name, handle or wallet address, and coins by symbol. With an
-   empty box it shows trending coins and top callers. It only filters what is already
-   loaded, so it adds no RPC calls.
+   empty box it shows trending coins and top callers. Tabs: *All* (five of each),
+   *Coins* (all, with the coin-group chips) and *Callers* (all, ranked by top paid, most
+   calls or best hit rate). It only filters what is already loaded, so it adds no RPC
+   calls.
 3. **Feed**
-   - *Everyone* or *Following*.
-   - Filters: *Latest* (newest first), *Live* (open, soonest ending first), *Called it*
-     (ended and hit). A coin filter comes from Home or Search.
+   - Newest first. A switch at the top right picks *Everyone* or *Following*.
+   - A coin filter can come in from a link (`/feed?asset=SOL`).
    - Each row, like a trade in FOMO's feed: avatar, nickname, a violet *Dip* or amber
      *Rise* tag, when it was called, and a **Copy** button. Below: "SOL dips to $55",
      the end date, the time left or the result, and the upfront pay in teal.
@@ -75,11 +76,13 @@ Five tabs, in FOMO's order: Home, Search, Feed, Leaderboard, Profile.
      for a firm quote, signs and sends.
    - Sprout cheers, coins rain (confetti), then a share card.
 4. **Leaderboard:**
-   - Callers ranked by what they were paid upfront, then by number of calls, with a hit
-     rate (by market price until final prices are posted).
+   - Three boards: *Traders* (callers ranked by what they were paid upfront, then by
+     number of calls, with a hit rate by market price until final prices are posted,
+     and a "Your rank" card), *Positions* (single calls ranked by upfront pay) and
+     *Clans* (callers grouped by their nickname's animal, ranked by what members were
+     paid; tap to list the members; a "You're in the Duck Clan" card).
    - Ranges: all time (the default), 30 days, 7 days and 24 hours, by when each call was
-     made. *All callers* or *Following*, medals for the top three, and a "Your rank"
-     card.
+     made. Medals for the top three.
 5. **Coin pages** (`/coin/<symbol>`, from Home and Search), laid out like FOMO's:
    - Price, change over the chosen range, and a chart from CoinGecko (1D, 1W, 1M, 3M,
      1Y) you can drag across to read any point. Dashed lines mark the nearest live dip
@@ -100,6 +103,9 @@ Five tabs, in FOMO's order: Home, Search, Feed, Leaderboard, Profile.
 6. **Profile** (yours) and **caller pages** (anyone's, at `/caller/<wallet>`), one layout:
    - Avatar, nickname, handle, wallet link and leaderboard rank.
    - Paid upfront, calls and hits.
+   - **Profit & loss** graph over time, against just holding what each call locked: the
+     upfront pay when a call is made, then, when a call that hit ends, what that outcome
+     was worth at the final price. Live calls count their upfront pay only.
    - *Live* and *Ended* calls.
    - On your own profile: the device wallet's test USDC, SOL and coins, and **Get 1,000
      test USDC** (the PAYtience faucet, 1-hour cooldown).

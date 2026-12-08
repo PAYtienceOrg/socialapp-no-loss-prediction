@@ -21,9 +21,9 @@ moments.
   - Your test balance, with a "Get test USDC" button.
   - The biggest payouts right now.
   - The coins people are calling: live price, and how many open calls say dip or rise.
-    Tap one for its coin page.
-  - Calls ending soon.
-- **Search.** Find a caller by name, handle or wallet, or a coin by symbol.
+    Filter by All, Crypto, Stocks or Pre-IPO, and tap one for its coin page.
+- **Search.** Find a caller by name, handle or wallet, or a coin by symbol. Filter by
+  All, Coins or Callers; coins by group, callers by top paid, most calls or hit rate.
 - **Coin pages**, like FOMO's: the price with a chart you can drag across (1D to 1Y),
   dashed lines at the nearest live dip and rise targets, then *Holders* (who has a live
   call on it, by how much they locked), *Feed* (every call on it) and *About*.
@@ -37,12 +37,16 @@ moments.
     $55 by Fri* or ⬆ *NVDA rises to $200 by the 19th*.
   - Each row shows the caller, dip or rise, when it was made, what it paid upfront, and
     the time left or whether it hit, with a **Copy** button.
-  - Everyone or Following, and Latest, Live and Called it filters.
-- **Leaderboard.** Callers ranked by what they were paid upfront, over all time, 30 days,
-  7 days or 24 hours, with hit rates, medals and your own rank.
-- **Profile.** Your caller page: your record, your test money, and your live and ended
-  calls. Anyone's caller page has the same layout, with a Follow button. Following is
-  kept on the device.
+  - Newest first, with an Everyone / Following switch at the top right.
+- **Leaderboard**, three ways, over all time, 30 days, 7 days or 24 hours:
+  - *Traders*: callers by what they were paid upfront, with hit rates and your rank.
+  - *Positions*: the single calls that paid the most.
+  - *Clans*: every caller joins the clan of their animal (Witty Duck → Duck Clan); clans
+    rank by what their members were paid, and open to show the members.
+- **Profile.** Your caller page: a **profit & loss graph** (upfront pay, plus or minus
+  how calls that hit ended, against just holding what was locked; drag to read any
+  point), your record, your test money, and your live and ended calls. Anyone's caller
+  page has the same layout, with a Follow button. Following is kept on the device.
 - **Copy a call with one hold.**
   - Called It takes the same call, or the closest one open right now, from the live
     PAYtience board.
@@ -101,7 +105,7 @@ Before calling a change done: `npx expo lint` and `npx tsc --noEmit`.
 
 ## Where things are
 
-- `src/app/(tabs)/index.tsx`: Home (balance, biggest payouts, coins, ending soon)
+- `src/app/(tabs)/index.tsx`: Home (balance, biggest payouts, coins by group)
 - `src/app/(tabs)/search.tsx`, `feed.tsx`, `leaderboard.tsx` and `profile.tsx`: the
   other four tabs
 - `src/app/coin/[asset].tsx`: the coin page; `src/components/PriceChart.tsx` draws its

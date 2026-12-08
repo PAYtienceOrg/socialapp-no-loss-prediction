@@ -339,6 +339,31 @@ export function DevnetBadge() {
   );
 }
 
+/** A small two-option switch, for the top-right of a screen: [Everyone | Following]. */
+export function Toggle<K extends string>({ items, value, onChange }: { items: [{ key: K; label: string }, { key: K; label: string }]; value: K; onChange: (k: K) => void }) {
+  return (
+    <View style={styles.toggle} accessibilityRole="tablist">
+      {items.map((it) => {
+        const on = it.key === value;
+        return (
+          <Pressable
+            key={it.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => {
+              if (on) return;
+              tap();
+              onChange(it.key);
+            }}
+            style={[styles.toggleItem, on && { backgroundColor: colors.white }]}>
+            <Text style={[styles.toggleText, { color: on ? colors.onLight : colors.textDim }]}>{it.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Underlined tabs across the top of a list, like FOMO's "Global | Friends". */
 export function Segmented<K extends string>({ items, value, onChange }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
   return (
@@ -404,6 +429,9 @@ const styles = StyleSheet.create({
   topTitle: { fontFamily: fonts.bodyBold, fontSize: 24, color: colors.text, letterSpacing: -0.3 },
   devnet: { backgroundColor: colors.warnSoft, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
   devnetText: { fontFamily: fonts.bodyBold, fontSize: 10, color: colors.warn },
+  toggle: { flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: radius.pill, padding: 3 },
+  toggleItem: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.pill },
+  toggleText: { fontFamily: fonts.bodyBold, fontSize: 12 },
   seg: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.line, marginBottom: space.md },
   segItem: { flex: 1, alignItems: 'center', paddingTop: 10, gap: 9 },
   segText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textFaint },

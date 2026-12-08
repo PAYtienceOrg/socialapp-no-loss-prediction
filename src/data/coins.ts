@@ -64,3 +64,19 @@ export function coinAbout(asset: string, desk?: DeskAsset | null): string {
       return `${name} is a private company, so its shares don't trade anywhere. PAYtience prices it from a model, which is why there is no market chart.`;
   }
 }
+
+/** The filter groups coin lists use. */
+export type CoinGroup = 'all' | 'crypto' | 'stocks' | 'private';
+export const COIN_GROUPS: { key: CoinGroup; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'crypto', label: '🪙 Crypto' },
+  { key: 'stocks', label: '📈 Stocks' },
+  { key: 'private', label: '🚀 Pre-IPO' },
+];
+export function inGroup(group: CoinGroup, asset: string, desk?: DeskAsset | null): boolean {
+  if (group === 'all') return true;
+  const k = coinKind(asset, desk);
+  if (group === 'crypto') return k === 'crypto';
+  if (group === 'private') return k === 'private';
+  return k === 'stock' || k === 'fund' || k === 'metal';
+}

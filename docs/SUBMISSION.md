@@ -56,10 +56,13 @@ Options pay people for exactly these opinions, but options screens are built for
   - The market maker co-signs and broadcasts, and you're paid straight away.
 - **Share any call** as a link or a ready-made post on X. The link opens straight to
   that call, with a Copy button.
-- **A leaderboard** ranked by what callers were paid, over all time, 30 days, 7 days or
-  24 hours, with hit rates.
+- **A leaderboard** of Traders, Positions and Clans (callers grouped by their animal),
+  over all time, 30 days, 7 days or 24 hours, with hit rates.
+- **A profit & loss graph** on every profile: upfront pay, plus how calls that hit
+  ended, against just holding.
 - **Caller pages you can follow.** Following gives you a feed of just those callers.
-- **Search** for callers by name or wallet, and coins by symbol.
+- **Search** for callers by name or wallet, and coins by symbol, with filters for coin
+  groups and caller rankings.
 - **Zero setup.** A devnet wallet is made on your device, and one tap gets test USDC.
   The market maker pays the fee and rent, so you need no SOL.
 
@@ -108,5 +111,6 @@ Options pay people for exactly these opinions, but options screens are built for
    - Sprout cheers, and the new call is in the feed; open it on Solana Explorer
 4. **1:20–1:40.** Share the call: the link opens straight to that call's page with a
    Copy button.
-5. **1:40–2:00.** The leaderboard (your rank, the 7-day view), follow a caller, and the
+5. **1:40–2:00.** The leaderboard (Traders, then Clans), your profit & loss graph, follow
+   a caller, and the
    close: "No liquidations. Paid either way. Built on Solana."

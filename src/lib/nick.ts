@@ -41,3 +41,12 @@ export function handle(address: string): string {
   const c = caller(address);
   return `@${c.name.split(' ')[1].toLowerCase()}_${c.tag.toLowerCase()}`;
 }
+
+export type Clan = { key: string; name: string; emoji: string };
+
+/** Every caller belongs to the clan of their animal: Witty Duck and Chill Duck are both in the Duck clan. */
+export function clanOf(address: string): Clan {
+  const animal = caller(address).name.split(' ')[1];
+  const emoji = ANIMALS.find(([a]) => a === animal)?.[1] ?? '🐾';
+  return { key: animal, name: `${animal} Clan`, emoji };
+}
