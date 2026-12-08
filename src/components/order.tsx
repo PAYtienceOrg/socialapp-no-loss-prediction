@@ -1,0 +1,248 @@
+// The parts the copy screen and the order screen share: the plan card, the two outcomes, the
+// "you need test money" card, the hold-to-send footer, and the paid-upfront screen after.
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
+
+import { Coin } from '@/components/Art';
+import { AssetLogo, DirText } from '@/components/calls';
+import { Confetti } from '@/components/Confetti';
+import { HoldButton } from '@/components/HoldButton';
+import { Sprout } from '@/components/Sprout';
+import { Button, Card, Gap, Header, Row, Screen, T } from '@/components/ui';
+import { CopyError, sendCopy, type Plan, type Sent, type Step } from '@/lib/copy';
+import { useFeed } from '@/lib/feed';
+import { day, money, pct, qty, usd, when } from '@/lib/format';
+import { claimTestMoney, faucetWait, useMe } from '@/lib/me';
+import { postOnX, shareCall } from '@/lib/share';
+import { explorerAddr, explorerTx } from '@/live/config';
+import { colors, fonts, radius, space } from '@/theme';
+
+export const AMOUNTS = [25, 50, 100];
+
+const STEP_TEXT: Record<Step, string> = {
+  quote: 'Getting your offer…',
+  sign: 'Signing on this device…',
+  cosign: 'Market maker co-signing…',
+  confirm: 'Landing on Solana…',
+};
+
+export const lockText = (plan: Plan) => (plan.dir === 'dip' ? `${usd(plan.amount)} USDC` : `${qty(plan.amount)} ${plan.asset}`);
+
+/** What this device's wallet holds of what the plan locks, and whether that's enough. */
+export function useFunds(plan: Plan | null) {
+  const { health } = useFeed();
+  const { balances } = useMe();
+  const usdcMint = health?.usdc_mint;
+  const have = useMemo(() => {
+    if (!plan || !balances) return null;
+    if (plan.dir === 'dip') return usdcMint ? (balances.byMint[usdcMint] ?? 0) : 0;
+    if (plan.asset === 'SOL') return Math.max(0, balances.sol - 0.01);
+    return plan.assetMint ? (balances.byMint[plan.assetMint] ?? 0) : 0;
+  }, [plan, balances, usdcMint]);
+  const needToken = plan ? (plan.dir === 'dip' ? 'USDC' : plan.asset) : 'USDC';
+  const short = plan != null && (have == null || have < plan.amount);
+  return { have, needToken, short };
+}
+
+/** The big "You get paid $X now" box. */
+export function PayBox({ plan }: { plan: Plan }) {
+  return (
+    <View style={styles.payBox}>
+      <Coin size={30} />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.payBig}>You get paid {money(plan.reward)} now</Text>
+        <T v="tiny">
+          {pct(plan.rewardPct)} of the {lockText(plan)} you lock · the firm offer can differ a little
+        </T>
+      </View>
+    </View>
+  );
+}
+
+export function Outcomes({ plan }: { plan: Plan }) {
+  return (
+    <Card flat color={colors.cream}>
+      <T v="label" style={{ marginBottom: space.sm }}>
+        On {day(plan.endsAt)}, one of two things happens
+      </T>
+      <T v="body">
+        <T v="bodyBold" color={plan.dir === 'dip' ? colors.dip : colors.rise}>
+          If it hits
+        </T>{' '}
+        ({plan.asset} at or {plan.dir === 'dip' ? 'below' : 'above'} {usd(plan.target)}):{' '}
+        {plan.dir === 'dip'
+          ? `you buy ${qty(plan.amount / plan.target)} ${plan.asset} at ${usd(plan.target)}, even if it keeps falling.`
+          : `you sell your ${qty(plan.amount)} ${plan.asset} at ${usd(plan.target)}, even if it keeps rising.`}
+      </T>
+      <Gap h={space.sm} />
+      <T v="body">
+        <T v="bodyBold">If it misses:</T> your {lockText(plan)} comes back.
+      </T>
+      <Gap h={space.sm} />
+      <T v="bodyBold" color={colors.reward}>
+        Either way, the {money(plan.reward)} is yours. Nothing can be liquidated.
+      </T>
+    </Card>
+  );
+}
+
+/** Shown when the wallet is short of what the plan locks: a faucet button, or why there's none. */
+export function FundsCard({ plan, have, needToken, otherSide }: { plan: Plan; have: number | null; needToken: string; otherSide: string }) {
+  const [claiming, setClaiming] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  if (needToken === 'SOL') {
+    return (
+      <Card color={colors.blueSoft}>
+        <T v="bodyBold">
+          This rise call locks {lockText(plan)}, and this wallet has {have == null ? '…' : `${qty(have)} SOL`}.
+        </T>
+        <T v="small" style={{ marginTop: 4 }}>
+          Devnet SOL can’t be handed out here. {otherSide}
+        </T>
+      </Card>
+    );
+  }
+  return (
+    <Card color={colors.blueSoft}>
+      <T v="bodyBold">
+        You need {lockText(plan)} of test money. You have {have == null ? '…' : needToken === 'USDC' ? usd(have) : `${qty(have)} ${needToken}`}.
+      </T>
+      <Gap h={space.sm} />
+      <Button
+        small
+        kind="sun"
+        title={claiming ? 'Getting test money… (up to 30 s)' : needToken === 'USDC' ? 'Get 1,000 test USDC' : `Get test ${needToken}`}
+        loading={claiming}
+        disabled={claiming || faucetWait(needToken) > 0}
+        onPress={async () => {
+          setClaiming(true);
+          setMsg(null);
+          try {
+            await claimTestMoney(needToken);
+          } catch (e) {
+            setMsg(e instanceof Error ? e.message : String(e));
+          } finally {
+            setClaiming(false);
+          }
+        }}
+      />
+      {faucetWait(needToken) > 0 ? <T v="tiny">Test money is once an hour per coin. Try a smaller amount.</T> : null}
+      {msg ? <T v="small">{msg}</T> : null}
+    </Card>
+  );
+}
+
+/** The footer: progress while sending, and the hold button. */
+export function SendFooter({
+  plan,
+  onSent,
+  onError,
+  onBusy,
+}: {
+  plan: Plan;
+  onSent: (s: Sent) => void;
+  onError: (e: { msg: string; detail?: string } | null) => void;
+  onBusy?: (busy: boolean) => void;
+}) {
+  const [step, setStepRaw] = useState<Step | null>(null);
+  const setStep = (s: Step | null) => {
+    setStepRaw(s);
+    onBusy?.(s !== null);
+  };
+  const [attempt, setAttempt] = useState(0);
+  const busy = step !== null;
+  return (
+    <View style={{ gap: space.sm }}>
+      {busy ? (
+        <Row gap={space.sm} style={{ justifyContent: 'center' }}>
+          <ActivityIndicator color={colors.navy} />
+          <T v="bodyBold">{STEP_TEXT[step]}</T>
+        </Row>
+      ) : null}
+      <HoldButton
+        key={attempt}
+        label={`Hold to call it · get ${money(plan.reward)}`}
+        hint="Signs on this device · devnet test money"
+        disabled={busy}
+        fill={colors.reward}
+        onConfirm={async () => {
+          onError(null);
+          try {
+            onSent(await sendCopy(plan, setStep));
+          } catch (e) {
+            onError({ msg: e instanceof Error ? e.message : String(e), detail: e instanceof CopyError && e.detail !== e.message ? e.detail : undefined });
+            setAttempt((n) => n + 1);
+          } finally {
+            setStep(null);
+          }
+        }}
+      />
+    </View>
+  );
+}
+
+export function ErrorCard({ error }: { error: { msg: string; detail?: string } | null }) {
+  if (!error) return null;
+  return (
+    <Card color={colors.warnSoft} style={{ marginTop: space.md }}>
+      <T v="bodyBold">{error.msg}</T>
+      {error.detail ? <T v="tiny">Details: {error.detail}</T> : null}
+    </Card>
+  );
+}
+
+/** After it lands: paid upfront, confetti, share. */
+export function SentView({ sent }: { sent: Sent }) {
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
+  return (
+    <Screen header={<Header title="You called it" close />} floor>
+      <Confetti />
+      <View style={{ alignItems: 'center', gap: space.md, paddingTop: space.lg }}>
+        <Sprout size={150} pose="cheer" mood="excited" prop="coin" />
+        <Row gap={space.sm}>
+          <Coin size={34} />
+          <Text style={styles.paid}>+{money(sent.reward)}</Text>
+        </Row>
+        <T v="h2" center>
+          Paid upfront. It’s yours either way.
+        </T>
+        <Card style={{ alignSelf: 'stretch' }}>
+          <Row gap={space.md}>
+            <AssetLogo asset={sent.call.asset} size={40} />
+            <View style={{ flex: 1 }}>
+              <DirText c={sent.call} />
+              <T v="small">by {when(sent.call.endsAt)}</T>
+            </View>
+          </Row>
+        </Card>
+        <Button
+          title="Share my call"
+          icon="share"
+          kind="sun"
+          style={{ alignSelf: 'stretch' }}
+          onPress={async () => {
+            const r = await shareCall(sent.call, true);
+            setShareMsg(r === 'copied' ? 'Link copied. Paste it anywhere.' : r === 'failed' ? 'Couldn’t share from here.' : null);
+          }}
+        />
+        {shareMsg ? <T v="small">{shareMsg}</T> : null}
+        <Button title="Post on X" kind="secondary" style={{ alignSelf: 'stretch' }} onPress={() => postOnX(sent.call, true)} />
+        <Button title="See it in the feed" kind="ghost" onPress={() => router.replace(`/c/${sent.address}`)} />
+        <T
+          v="smallBold"
+          color={colors.blue}
+          onPress={() => void Linking.openURL(sent.signature ? explorerTx(sent.signature) : explorerAddr(sent.address))}
+          accessibilityRole="link">
+          View on Solana Explorer ↗
+        </T>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  paid: { fontFamily: fonts.display, fontSize: 44, color: colors.reward },
+  payBox: { marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.rewardSoft, borderRadius: radius.md, borderWidth: 2, borderColor: colors.reward, padding: space.md },
+  payBig: { fontFamily: fonts.display, fontSize: 20, color: colors.reward },
+});

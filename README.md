@@ -26,8 +26,12 @@ moments.
 - **Search.** Find a caller by name, handle or wallet, or a coin by symbol.
 - **Coin pages**, like FOMO's: the price with a chart you can drag across (1D to 1Y),
   dashed lines at the nearest live dip and rise targets, then *Holders* (who has a live
-  call on it, by how much they locked), *Feed* (every call on it) and *About*. Two
-  buttons at the bottom copy the best-paying live dip or rise call.
+  call on it, by how much they locked), *Feed* (every call on it) and *About*.
+  **Dip** and **Rise** buttons at the bottom open the order screen, with a link above
+  them to copy the best-paying live call instead.
+- **Make your own call, no copying** (`/trade/<symbol>`): pick Dip or Rise, $25/$50/$100,
+  an end date and a target from the market makers' live offers (each shows its upfront
+  pay), then hold to send. Same quote and signing path as copying.
 - **Feed: every call, straight from Solana.**
   - Every PAYtience position on the devnet program is shown as a call: ⬇ *SOL dips to
     $55 by Fri* or ⬆ *NVDA rises to $200 by the 19th*.
@@ -102,6 +106,9 @@ Before calling a change done: `npx expo lint` and `npx tsc --noEmit`.
   other four tabs
 - `src/app/coin/[asset].tsx`: the coin page; `src/components/PriceChart.tsx` draws its
   chart and `src/data/coins.ts` has the coin names and About text
+- `src/app/trade/[asset].tsx`: the order screen; `src/components/order.tsx` holds what
+  it shares with the copy screen (plan card, outcomes, test-money card, hold button,
+  paid screen)
 - `src/components/calls.tsx`: feed rows, leaderboard rows, coin rows and payout cards
 - `src/components/profile.tsx`: the profile layout, shared by the Profile tab and
   `/caller/<wallet>`

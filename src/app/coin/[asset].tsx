@@ -1,6 +1,6 @@
 // A coin's page, laid out like a FOMO coin page: price and chart on top, then Holders (who has a live
-// call on it), Feed (every call on it) and About, with copy buttons pinned to the bottom.
-import { router, useLocalSearchParams } from 'expo-router';
+// call on it), Feed (every call on it) and About, with Dip and Rise order buttons pinned to the bottom.
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -103,11 +103,9 @@ export default function CoinScreen() {
     return { paid, hits, judged, callers: new Set(mine.map((c) => c.user)).size };
   }, [mine, finals, now]);
 
-  // The copy buttons take you to the best-paying live call on each side that isn't yours.
-  const best = (dir: 'dip' | 'rise') =>
-    live.filter((c) => c.dir === dir && c.user !== me).sort((a, b) => b.rewardPct - a.rewardPct)[0] ?? null;
-  const bestDip = best('dip');
-  const bestRise = best('rise');
+  // Above the order buttons: a shortcut to copy the best-paying live call that isn't yours.
+  const bestCopy = live.filter((c) => c.user !== me).sort((a, b) => b.rewardPct - a.rewardPct)[0] ?? null;
+  const tradable = desk?.tradable !== false;
 
   const loadingFeed = status === 'loading' && !calls.length;
 
@@ -129,9 +127,12 @@ export default function CoinScreen() {
         </View>
       }
       footer={
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <CopyButton dir="dip" c={bestDip} />
-          <CopyButton dir="rise" c={bestRise} />
+        <View style={{ gap: space.sm }}>
+          {bestCopy ? <CopyLink c={bestCopy} /> : null}
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <OrderButton asset={asset} dir="dip" tradable={tradable} />
+            <OrderButton asset={asset} dir="rise" tradable={tradable} />
+          </View>
         </View>
       }>
       {/* price */}
@@ -338,23 +339,47 @@ function Info({ label, value, valueColor = colors.text, last }: { label: string;
   );
 }
 
-function CopyButton({ dir, c }: { dir: 'dip' | 'rise'; c: Call | null }) {
+/** FOMO's Buy / Sell: make your own call on this coin. */
+function OrderButton({ asset, dir, tradable }: { asset: string; dir: 'dip' | 'rise'; tradable: boolean }) {
   const color = dir === 'dip' ? colors.dip : colors.rise;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !c }}
-      disabled={!c}
+      accessibilityState={{ disabled: !tradable }}
+      disabled={!tradable}
       onPress={() => {
-        if (!c) return;
         tap('medium');
+        router.push(`/trade/${encodeURIComponent(asset)}?dir=${dir}` as Href);
+      }}
+      style={({ pressed }) => [styles.copyBtn, { backgroundColor: tradable ? color : colors.surface3 }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
+      <Text style={[styles.copyTitle, { color: tradable ? colors.onLight : colors.textFaint }]}>{dir === 'dip' ? '⬇ Dip' : '⬆ Rise'}</Text>
+      <Text style={[styles.copySub, { color: tradable ? colors.onLight : colors.textFaint }]} numberOfLines={1}>
+        {!tradable ? 'Preview only' : dir === 'dip' ? 'Get paid to buy lower' : 'Get paid to sell higher'}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** "Or copy the top call: ⬇ $57.00 · 4.7% upfront   Copy" */
+function CopyLink({ c }: { c: Call }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Copy ${caller(c.user).name}'s call`}
+      onPress={() => {
+        tap();
         router.push(`/copy/${c.address}`);
       }}
-      style={({ pressed }) => [styles.copyBtn, { backgroundColor: c ? color : colors.surface3 }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
-      <Text style={[styles.copyTitle, { color: c ? colors.onLight : colors.textFaint }]}>{dir === 'dip' ? '⬇ Copy a dip' : '⬆ Copy a rise'}</Text>
-      <Text style={[styles.copySub, { color: c ? colors.onLight : colors.textFaint }]} numberOfLines={1}>
-        {c ? `at ${usd(c.target)} · ${pct(c.rewardPct)} upfront` : `No live ${dir} calls`}
+      style={({ pressed }) => [styles.copyLink, pressed && { backgroundColor: colors.surface2 }]}>
+      <Avatar address={c.user} size={22} />
+      <Text style={styles.copyLinkText} numberOfLines={1}>
+        Or copy the top call:{' '}
+        <Text style={{ color: c.dir === 'dip' ? colors.dip : colors.rise }}>
+          {c.dir === 'dip' ? '⬇' : '⬆'} {usd(c.target)}
+        </Text>{' '}
+        · <Text style={{ color: colors.reward }}>{pct(c.rewardPct)} upfront</Text>
       </Text>
+      <Text style={styles.copyLinkGo}>Copy ›</Text>
     </Pressable>
   );
 }
@@ -393,5 +418,8 @@ const styles = StyleSheet.create({
   how: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.textDim, paddingVertical: 6 },
   copyBtn: { flex: 1, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: space.md, alignItems: 'center' },
   copyTitle: { fontFamily: fonts.bodyBold, fontSize: 16 },
+  copyLink: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, paddingHorizontal: space.md, paddingVertical: 8 },
+  copyLinkText: { flex: 1, fontFamily: fonts.body, fontSize: 12, color: colors.textDim },
+  copyLinkGo: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text },
   copySub: { fontFamily: fonts.body, fontSize: 11, marginTop: 1, opacity: 0.8 },
 });

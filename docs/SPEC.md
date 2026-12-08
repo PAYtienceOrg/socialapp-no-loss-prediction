@@ -89,8 +89,14 @@ Five tabs, in FOMO's order: Home, Search, Feed, Leaderboard, Profile.
    - Tabs: *Holders* (callers with a live call on it, ranked by USD locked, with their
      share), *Feed* (every call on it) and *About* (what it is, where the price comes
      from, how dip and rise calls on it work, and its record).
-   - Pinned at the bottom: **Copy a dip** and **Copy a rise**, each opening the
-     best-paying live call on that side that isn't yours.
+   - Pinned at the bottom, like FOMO's Buy and Sell: **⬇ Dip** and **⬆ Rise**, which open
+     the order screen. Above them, "Or copy the top call" opens the best-paying live call
+     that isn't yours.
+   - **Order screen** (`/trade/<symbol>?dir=dip|rise`): make your own call without
+     copying anyone. Pick the side, the amount ($25, $50, $100), an end date and a target
+     from the live board; each target shows how far it is from today's price and what it
+     pays upfront. Then the same plan card, outcomes, test-money check and hold-to-send
+     as the copy sheet.
 6. **Profile** (yours) and **caller pages** (anyone's, at `/caller/<wallet>`), one layout:
    - Avatar, nickname, handle, wallet link and leaderboard rank.
    - Paid upfront, calls and hits.

@@ -1,4 +1,4 @@
-// Copying a call: find the closest call that is quotable right now, then open it as a real PAYtience deal.
+// Making or copying a call. Copying: find the closest call that is quotable right now, then open it as a real PAYtience deal.
 //
 // 1. plan: ask the board for this asset and side, keep the original end date if it is still offered
 //    (otherwise the nearest one), and the target closest to the original.
@@ -7,7 +7,7 @@
 import { PublicKey, Transaction } from '@solana/web3.js';
 import { Buffer } from 'buffer';
 
-import { friendly, type Board, type Product } from '@/live/api';
+import { friendly, type Board, type BoardCell, type BoardRow, type Product } from '@/live/api';
 import { broadcast, buildOpenPositionTx, confirmSignature, fetchPosition, openedPositionPda, randomNonce, signPartial, toBase } from '@/live/chain';
 import { api } from '@/live/client';
 
@@ -36,42 +36,73 @@ export type Plan = {
 /** Round a coin amount to 4 significant digits so the board and the quote agree on it. */
 const round4 = (x: number) => Number(x.toPrecision(4));
 
-export async function planCopy(call: Pick<Call, 'asset' | 'dir' | 'target' | 'expiryTs'>, amountUsd: number): Promise<Plan> {
+/** The live offers for one coin, side and size: a few end dates, each with a few targets. */
+export type Offers = {
+  asset: string;
+  dir: Dir;
+  product: Product;
+  /** Whole units: USDC for a dip call, the coin for a rise call. */
+  amount: number;
+  assetMint: string | null;
+  decimals: number;
+  rows: BoardRow[];
+};
+
+export async function fetchOffers(assetSym: string, dir: Dir, amountUsd: number): Promise<Offers> {
   const { health } = getFeed();
-  const product: Product = call.dir === 'dip' ? 'buy_sol' : 'sell_sol';
-  const asset = health?.assets?.find((a) => a.asset === call.asset);
-  const spot = spotOf(health, call.asset);
-  if (call.dir === 'rise' && !spot) throw new Error('No price for this coin right now. Try again in a moment.');
-  const amount = call.dir === 'dip' ? amountUsd : round4(amountUsd / (spot as number));
+  const product: Product = dir === 'dip' ? 'buy_sol' : 'sell_sol';
+  const asset = health?.assets?.find((a) => a.asset === assetSym);
+  const spot = spotOf(health, assetSym);
+  if (dir === 'rise' && !spot) throw new Error('No price for this coin right now. Try again in a moment.');
+  const amount = dir === 'dip' ? amountUsd : round4(amountUsd / (spot as number));
   let board: Board;
   try {
-    board = await api.board({ asset: call.asset, product, amount });
+    board = await api.board({ asset: assetSym, product, amount });
   } catch (e) {
     throw new Error(friendly(e));
   }
-  if (!board.tradable) throw new Error('This one is preview-only right now. Try another call.');
-  const rows = board.expiries.filter((r) => r.quotes.length > 0);
+  if (!board.tradable) throw new Error('This coin is preview-only right now. Try another one.');
+  const rows = board.expiries
+    .filter((r) => r.quotes.length > 0)
+    .map((r) => ({ ...r, quotes: [...r.quotes].sort((a, b) => (dir === 'dip' ? b.fixed_price - a.fixed_price : a.fixed_price - b.fixed_price)) }));
   if (!rows.length) throw new Error('No offers for this coin right now. Try again in a moment.');
-  const row = rows.reduce((best, r) => (Math.abs(r.expiry_ts - call.expiryTs) < Math.abs(best.expiry_ts - call.expiryTs) ? r : best));
-  const cell = row.quotes.reduce((best, q) => (Math.abs(q.fixed_price - call.target) < Math.abs(best.fixed_price - call.target) ? q : best));
-  const reward = Number(cell.yield_amount) / 1e6;
-  const usdValue = call.dir === 'dip' ? amount : amount * cell.fixed_price;
   return {
-    asset: call.asset,
-    assetMint: asset?.mint ?? board.mint ?? null,
-    decimals: call.asset === 'SOL' ? 9 : (asset?.decimals ?? board.decimals ?? 6),
-    dir: call.dir,
+    asset: assetSym,
+    dir,
     product,
     amount,
+    assetMint: asset?.mint ?? board.mint ?? null,
+    decimals: assetSym === 'SOL' ? 9 : (asset?.decimals ?? board.decimals ?? 6),
+    rows,
+  };
+}
+
+/** One offer (an end date and a target) as a plan to send. */
+export function planOf(o: Offers, row: BoardRow, cell: BoardCell, same = { date: true, target: true }): Plan {
+  const usdValue = o.dir === 'dip' ? o.amount : o.amount * cell.fixed_price;
+  return {
+    asset: o.asset,
+    assetMint: o.assetMint,
+    decimals: o.decimals,
+    dir: o.dir,
+    product: o.product,
+    amount: o.amount,
     amountUsd: usdValue,
     target: cell.fixed_price,
     expiryTs: row.expiry_ts,
     endsAt: row.expiry_ts * 1000,
-    reward,
+    reward: Number(cell.yield_amount) / 1e6,
     rewardPct: cell.yield_pct,
-    sameDate: row.expiry_ts === call.expiryTs,
-    sameTarget: Math.abs(cell.fixed_price - call.target) < 1e-9,
+    sameDate: same.date,
+    sameTarget: same.target,
   };
+}
+
+export async function planCopy(call: Pick<Call, 'asset' | 'dir' | 'target' | 'expiryTs'>, amountUsd: number): Promise<Plan> {
+  const o = await fetchOffers(call.asset, call.dir, amountUsd);
+  const row = o.rows.reduce((best, r) => (Math.abs(r.expiry_ts - call.expiryTs) < Math.abs(best.expiry_ts - call.expiryTs) ? r : best));
+  const cell = row.quotes.reduce((best, q) => (Math.abs(q.fixed_price - call.target) < Math.abs(best.fixed_price - call.target) ? q : best));
+  return planOf(o, row, cell, { date: row.expiry_ts === call.expiryTs, target: Math.abs(cell.fixed_price - call.target) < 1e-9 });
 }
 
 export type Step = 'quote' | 'sign' | 'cosign' | 'confirm';

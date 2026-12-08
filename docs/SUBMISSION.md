@@ -47,7 +47,9 @@ Options pay people for exactly these opinions, but options screens are built for
   dips against rises for each.
 - **Coin pages** like FOMO's: a price chart you can drag across, with the crowd's
   nearest dip and rise targets drawn on it, then *Holders*, *Feed* and *About*, and
-  one-tap buttons to copy the best dip or rise call on that coin.
+  Dip and Rise buttons to make your own call, plus a shortcut to copy the top call.
+- **Make your own call, no copying:** pick Dip or Rise, an amount, an end date and a
+  target from the live offers, each with its upfront pay, then hold to send.
 - **Copy any call with one hold.**
   - Called It finds the same call, or the closest one open right now, on the live board.
   - It gets a firm quote and signs on your device.
