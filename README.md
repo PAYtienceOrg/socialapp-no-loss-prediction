@@ -9,6 +9,8 @@
 Built for the Solana Perps and Prediction Markets hackathon (Consumer: social and copy
 trading), 8 Dec 2026. Runs on **Solana devnet with test money**.
 
+**Try it:** https://calledit-app.pages.dev (tap "Get 1,000 test USDC", then copy any call)
+
 ## What it does
 
 - **Live feed of calls, straight from Solana.**
@@ -72,7 +74,7 @@ Optional environment variables:
 |---|---|
 | `EXPO_PUBLIC_API_URL` | `https://api.paytience.app` |
 | `EXPO_PUBLIC_SOLANA_RPC` | `https://api.devnet.solana.com` |
-| `EXPO_PUBLIC_SITE_URL` | `https://calledit.pages.dev` (share links from the phone app) |
+| `EXPO_PUBLIC_SITE_URL` | `https://calledit-app.pages.dev` (share links from the phone app) |
 
 Before calling a change done: `npx expo lint` and `npx tsc --noEmit`.
 

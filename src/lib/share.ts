@@ -7,7 +7,7 @@ import { arrow, verb } from './feed';
 import { day, money, usd } from './format';
 
 /** Where the web app lives. On the web it is wherever this page was opened. */
-export const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL || 'https://calledit.pages.dev').replace(/\/+$/, '');
+export const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL || 'https://calledit-app.pages.dev').replace(/\/+$/, '');
 
 export function callUrl(address: string): string {
   const origin = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : SITE_URL;

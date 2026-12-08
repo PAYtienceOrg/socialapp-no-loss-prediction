@@ -15,10 +15,9 @@ one hold.
 
 ## Links
 
-- **Live demo:** LIVE_URL (Solana devnet, test money; tap "Get 1,000 test USDC", then
+- **Live demo:** https://calledit-app.pages.dev (Solana devnet, test money; tap "Get 1,000 test USDC", then
   copy any call)
-- **GitHub:** https://github.com/PAYtienceOrg/socialapp-no-loss-prediction (make it
-  public before submitting, or leave this link out)
+- **GitHub:** https://github.com/PAYtienceOrg/socialapp-no-loss-prediction
 - **Video:** optional
 
 ## Description
