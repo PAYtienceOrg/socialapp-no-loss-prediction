@@ -1,11 +1,11 @@
 // Feed: every call on the PAYtience program, newest first, like FOMO's trade feed. A switch at the
-// top right shows everyone's calls or only the callers you follow.
+// top right shows only the callers you follow when it's on, everyone when it's off.
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { CallRow, useNow } from '@/components/calls';
-import { Chip, Empty, Screen, T, Toggle, TopBar } from '@/components/ui';
+import { Chip, Empty, LabeledSwitch, Screen, T, TopBar } from '@/components/ui';
 import { refreshFeed, useFeed } from '@/lib/feed';
 import { useFollowing } from '@/lib/follow';
 import { useMe } from '@/lib/me';
@@ -31,17 +31,10 @@ export default function FeedScreen() {
 
   return (
     <Screen tabs>
-      <TopBar
+      <TopBar compact
         title="Feed"
         right={
-          <Toggle<Scope>
-            items={[
-              { key: 'all', label: 'Everyone' },
-              { key: 'following', label: following.length ? `Following ${following.length}` : 'Following' },
-            ]}
-            value={scope}
-            onChange={setScope}
-          />
+          <LabeledSwitch label={following.length ? `Following (${following.length})` : 'Following'} value={scope === 'following'} onChange={(on) => setScope(on ? 'following' : 'all')} />
         }
       />
       {asset ? (

@@ -1,13 +1,15 @@
 // Leaderboard, three ways like FOMO's: Traders (callers by what they were paid upfront), Positions
 // (the single calls that paid the most) and Clans (callers grouped by their animal), over a time range.
+// The Following switch at the top right narrows all three to you and the callers you follow.
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AssetLogo, Avatar, CallerRow, dirColor, statusLook, useNow } from '@/components/calls';
-import { Button, Chip, Empty, Row, Screen, Segmented, T, TopBar, tap } from '@/components/ui';
+import { Button, Chip, Empty, LabeledSwitch, Row, Screen, Segmented, T, TopBar, tap } from '@/components/ui';
 import { finalKey, leaderboard, statusOf, useFeed, verb, type Call } from '@/lib/feed';
 import { day, money, timeLeft, usd } from '@/lib/format';
+import { useFollowing } from '@/lib/follow';
 import { useMe } from '@/lib/me';
 import { caller, clanOf } from '@/lib/nick';
 import { colors, fonts, radius, space } from '@/theme';
@@ -30,11 +32,17 @@ export default function LeaderboardScreen() {
   const [board, setBoard] = useState<Board>('traders');
   const [range, setRange] = useState<Range>('all');
   const [open, setOpen] = useState<string | null>(null);
+  const [onlyFollowing, setOnlyFollowing] = useState(false);
+  const { list: following } = useFollowing();
   const { calls, finals, health } = useFeed();
   const { address } = useMe();
   const now = useNow(30_000);
 
-  const inRange = useMemo(() => (range === 'all' ? calls : calls.filter((c) => c.calledAt != null && c.calledAt >= now - RANGE_MS[range])), [calls, range, now]);
+  const inRange = useMemo(() => {
+    let xs = range === 'all' ? calls : calls.filter((c) => c.calledAt != null && c.calledAt >= now - RANGE_MS[range]);
+    if (onlyFollowing) xs = xs.filter((c) => following.includes(c.user) || c.user === address);
+    return xs;
+  }, [calls, range, now, onlyFollowing, following, address]);
   const all = useMemo(() => leaderboard(inRange, finals, now), [inRange, finals, now]);
   const assetsBy = useMemo(() => {
     const m = new Map<string, string[]>();
@@ -70,11 +78,11 @@ export default function LeaderboardScreen() {
   const myClan = address ? clanOf(address) : null;
   const myClanIdx = myClan ? clans.findIndex((c) => c.key === myClan.key) : -1;
 
-  const rangeWord = range === 'all' ? '' : range === '24h' ? ' in the last day' : ` in the last ${range.replace('d', ' days')}`;
+  const rangeWord = (onlyFollowing ? ' among people you follow' : '') + (range === 'all' ? '' : range === '24h' ? ' in the last day' : ` in the last ${range.replace('d', ' days')}`);
 
   return (
     <Screen tabs>
-      <TopBar title="Leaderboard" />
+      <TopBar compact title="Leaderboard" right={<LabeledSwitch label="Following" value={onlyFollowing} onChange={setOnlyFollowing} />} />
       <Segmented<Board>
         items={[
           { key: 'traders', label: 'Traders' },

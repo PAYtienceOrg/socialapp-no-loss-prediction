@@ -22,8 +22,9 @@ moments.
   - The biggest payouts right now.
   - The coins people are calling: live price, and how many open calls say dip or rise.
     Filter by All, Crypto, Stocks or Pre-IPO, and tap one for its coin page.
-- **Search.** Find a caller by name, handle or wallet, or a coin by symbol. Filter by
-  All, Coins or Callers; coins by group, callers by top paid, most calls or hit rate.
+- **Search.** Two tabs, each with one row of filters: *Coins* (All, Crypto, Stocks,
+  Pre-IPO; matches symbol or name, like "tesla") and *Callers* (top paid, most calls or
+  best hit rate; matches name, handle or wallet). Counts show on the tabs while typing.
 - **Coin pages**, like FOMO's: the price with a chart you can drag across (1D to 1Y),
   dashed lines at the nearest live dip and rise targets, then *Holders* (who has a live
   call on it, by how much they locked), *Feed* (every call on it) and *About*.
@@ -37,8 +38,9 @@ moments.
     $55 by Fri* or ⬆ *NVDA rises to $200 by the 19th*.
   - Each row shows the caller, dip or rise, when it was made, what it paid upfront, and
     the time left or whether it hit, with a **Copy** button.
-  - Newest first, with an Everyone / Following switch at the top right.
-- **Leaderboard**, three ways, over all time, 30 days, 7 days or 24 hours:
+  - Newest first, with a **Following** on/off switch at the top right.
+- **Leaderboard**, three ways, over all time, 30 days, 7 days or 24 hours, with the same
+  **Following** switch at the top right to narrow it to you and the callers you follow:
   - *Traders*: callers by what they were paid upfront, with hit rates and your rank.
   - *Positions*: the single calls that paid the most.
   - *Clans*: every caller joins the clan of their animal (Witty Duck → Duck Clan); clans

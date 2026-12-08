@@ -54,13 +54,16 @@ Five tabs, in FOMO's order: Home, Search, Feed, Leaderboard, Profile.
    - **Coins people are calling:** each asset's live price and how many open calls say
      dip or rise. Chips filter by All, Crypto, Stocks (stocks, funds, metals) or
      Pre-IPO. Tap one to open its coin page.
-2. **Search:** callers by name, handle or wallet address, and coins by symbol. With an
-   empty box it shows trending coins and top callers. Tabs: *All* (five of each),
-   *Coins* (all, with the coin-group chips) and *Callers* (all, ranked by top paid, most
-   calls or best hit rate). It only filters what is already loaded, so it adds no RPC
-   calls.
+2. **Search:** two tabs, *Coins* and *Callers*, each with one row of filters and a line
+   saying how many match and how they're sorted.
+   - Coins: All, Crypto, Stocks or Pre-IPO, most live calls first. Matches the symbol or
+     the name ("tesla" finds TSLAon).
+   - Callers: ranked by top paid, most calls or best hit rate. Matches name, handle or
+     wallet address.
+   - While typing, the tabs show their counts; if only the other tab matches, the empty
+     state offers to switch. It only filters what is already loaded (no RPC calls).
 3. **Feed**
-   - Newest first. A switch at the top right picks *Everyone* or *Following*.
+   - Newest first. A **Following** on/off switch at the top right: off shows everyone.
    - A coin filter can come in from a link (`/feed?asset=SOL`).
    - Each row, like a trade in FOMO's feed: avatar, nickname, a violet *Dip* or amber
      *Rise* tag, when it was called, and a **Copy** button. Below: "SOL dips to $55",
@@ -82,7 +85,8 @@ Five tabs, in FOMO's order: Home, Search, Feed, Leaderboard, Profile.
      *Clans* (callers grouped by their nickname's animal, ranked by what members were
      paid; tap to list the members; a "You're in the Duck Clan" card).
    - Ranges: all time (the default), 30 days, 7 days and 24 hours, by when each call was
-     made. Medals for the top three.
+     made. Medals for the top three. A **Following** switch at the top right narrows all
+     three boards to you and the callers you follow.
 5. **Coin pages** (`/coin/<symbol>`, from Home and Search), laid out like FOMO's:
    - Price, change over the chosen range, and a chart from CoinGecko (1D, 1W, 1M, 3M,
      1Y) you can drag across to read any point. Dashed lines mark the nearest live dip

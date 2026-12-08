@@ -318,49 +318,45 @@ export function ProgressBar({ value, color = colors.sprout, height = 12 }: { val
 /* ------------------------------------------------- tab screens (FOMO-style) */
 
 /** The top of a tab: a big title on the left, the devnet tag, and an optional right slot. */
-export function TopBar({ title, right, logo }: { title: string; right?: ReactNode; logo?: boolean }) {
+export function TopBar({ title, right, logo, compact }: { title: string; right?: ReactNode; logo?: boolean; compact?: boolean }) {
   return (
     <View style={styles.topBar}>
-      <Text style={[styles.topTitle, logo && { fontFamily: fonts.display, fontSize: 26 }]} numberOfLines={1}>
+      <Text style={[styles.topTitle, logo && { fontFamily: fonts.display, fontSize: 26 }, { flexShrink: 0 }]} numberOfLines={1}>
         {title}
       </Text>
-      <DevnetBadge />
+      <DevnetBadge short={compact} />
       <View style={{ flex: 1 }} />
       {right}
     </View>
   );
 }
 
-export function DevnetBadge() {
+export function DevnetBadge({ short }: { short?: boolean }) {
   return (
     <View style={styles.devnet}>
-      <Text style={styles.devnetText}>devnet · test money</Text>
+      <Text style={styles.devnetText}>{short ? 'devnet' : 'devnet · test money'}</Text>
     </View>
   );
 }
 
-/** A small two-option switch, for the top-right of a screen: [Everyone | Following]. */
-export function Toggle<K extends string>({ items, value, onChange }: { items: [{ key: K; label: string }, { key: K; label: string }]; value: K; onChange: (k: K) => void }) {
+/** An on/off switch with a label, for the top-right of a screen: "Following ◯━". */
+export function LabeledSwitch({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <View style={styles.toggle} accessibilityRole="tablist">
-      {items.map((it) => {
-        const on = it.key === value;
-        return (
-          <Pressable
-            key={it.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => {
-              if (on) return;
-              tap();
-              onChange(it.key);
-            }}
-            style={[styles.toggleItem, on && { backgroundColor: colors.white }]}>
-            <Text style={[styles.toggleText, { color: on ? colors.onLight : colors.textDim }]}>{it.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={label}
+      hitSlop={6}
+      onPress={() => {
+        tap();
+        onChange(!value);
+      }}
+      style={styles.switchRow}>
+      <Text style={[styles.switchLabel, value && { color: colors.text }]}>{label}</Text>
+      <View style={[styles.track, { backgroundColor: value ? colors.accent : colors.surface3 }]}>
+        <View style={[styles.knob, { transform: [{ translateX: value ? 18 : 0 }] }]} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -429,9 +425,10 @@ const styles = StyleSheet.create({
   topTitle: { fontFamily: fonts.bodyBold, fontSize: 24, color: colors.text, letterSpacing: -0.3 },
   devnet: { backgroundColor: colors.warnSoft, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
   devnetText: { fontFamily: fonts.bodyBold, fontSize: 10, color: colors.warn },
-  toggle: { flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: radius.pill, padding: 3 },
-  toggleItem: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.pill },
-  toggleText: { fontFamily: fonts.bodyBold, fontSize: 12 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  switchLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textDim },
+  track: { width: 44, height: 26, borderRadius: 13, padding: 3, justifyContent: 'center' },
+  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.white },
   seg: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.line, marginBottom: space.md },
   segItem: { flex: 1, alignItems: 'center', paddingTop: 10, gap: 9 },
   segText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textFaint },

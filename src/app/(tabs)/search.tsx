@@ -1,30 +1,31 @@
-// Search: find a caller by name, handle or wallet, or a coin by symbol. With an empty box: trending coins
-// and top callers, filtered by kind (All / Coins / Callers), coin group, or how callers are ranked.
+// Search: two tabs, Coins and Callers, each with one row of filters.
+// - Coins: by group (All, Crypto, Stocks, Pre-IPO), most-called first. Matches symbol or name.
+// - Callers: ranked by top paid, most calls or best hit rate. Matches name, handle or wallet.
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AssetRow, CallerRow, useNow } from '@/components/calls';
 import { Icon } from '@/components/Icon';
-import { Chip, Empty, Screen, SectionHead, Segmented, TopBar } from '@/components/ui';
-import { COIN_GROUPS, inGroup, type CoinGroup } from '@/data/coins';
+import { Chip, Empty, Screen, Segmented, TopBar } from '@/components/ui';
+import { COIN_GROUPS, coinName, inGroup, type CoinGroup } from '@/data/coins';
 import { crowd, leaderboard, spotOf, useFeed, type CallerStats } from '@/lib/feed';
 import { useMe } from '@/lib/me';
 import { caller, handle } from '@/lib/nick';
 import { colors, fonts, radius, space } from '@/theme';
 
-type Kind = 'all' | 'coins' | 'callers';
+type Tab = 'coins' | 'callers';
 type Rank = 'paid' | 'calls' | 'hits';
-const RANKS: { key: Rank; label: string; by: (a: CallerStats, b: CallerStats) => number }[] = [
-  { key: 'paid', label: '💰 Top paid', by: (a, b) => b.earned - a.earned },
-  { key: 'calls', label: '📞 Most calls', by: (a, b) => b.calls - a.calls || b.earned - a.earned },
-  { key: 'hits', label: '🎯 Best hit rate', by: (a, b) => rate(b) - rate(a) || b.judged - a.judged },
-];
 const rate = (r: CallerStats) => (r.judged ? r.hits / r.judged : -1);
+const RANKS: { key: Rank; label: string; note: string; by: (a: CallerStats, b: CallerStats) => number }[] = [
+  { key: 'paid', label: '💰 Top paid', note: 'most paid upfront first', by: (a, b) => b.earned - a.earned },
+  { key: 'calls', label: '📞 Most calls', note: 'most calls first', by: (a, b) => b.calls - a.calls || b.earned - a.earned },
+  { key: 'hits', label: '🎯 Best hit rate', note: 'best hit rate first', by: (a, b) => rate(b) - rate(a) || b.judged - a.judged },
+];
 
 export default function SearchScreen() {
   const [q, setQ] = useState('');
-  const [kind, setKind] = useState<Kind>('all');
+  const [tab, setTab] = useState<Tab>('coins');
   const [group, setGroup] = useState<CoinGroup>('all');
   const [rank, setRank] = useState<Rank>('paid');
   const { calls, health, finals } = useFeed();
@@ -32,15 +33,14 @@ export default function SearchScreen() {
   const now = useNow(30_000);
   const query = q.trim().toLowerCase();
 
-  const coins = useMemo(() => {
+  const allCoins = useMemo(() => {
     const byAsset = new Map(crowd(calls, now).map((c) => [c.asset, c]));
     const names = [...new Set([...byAsset.keys(), ...(health?.assets ?? []).map((a) => a.asset)])];
     return names
-      .filter((asset) => inGroup(group, asset, health?.assets?.find((a) => a.asset === asset)))
-      .map((asset) => ({ asset, spot: spotOf(health, asset), dip: byAsset.get(asset)?.dip ?? 0, rise: byAsset.get(asset)?.rise ?? 0 }))
+      .map((asset) => ({ asset, spot: spotOf(health, asset), dip: byAsset.get(asset)?.dip ?? 0, rise: byAsset.get(asset)?.rise ?? 0, desk: health?.assets?.find((a) => a.asset === asset) ?? null }))
       .sort((a, b) => b.dip + b.rise - (a.dip + a.rise));
-  }, [calls, health, now, group]);
-  const rows = useMemo(() => [...leaderboard(calls, finals, now)].sort(RANKS.find((r) => r.key === rank)!.by), [calls, finals, now, rank]);
+  }, [calls, health, now]);
+  const allCallers = useMemo(() => [...leaderboard(calls, finals, now)].sort(RANKS.find((r) => r.key === rank)!.by), [calls, finals, now, rank]);
   const assetsBy = useMemo(() => {
     const m = new Map<string, string[]>();
     for (const c of calls) {
@@ -51,11 +51,12 @@ export default function SearchScreen() {
     return m;
   }, [calls]);
 
-  const n = kind === 'all' ? 5 : 50;
-  const coinHits = kind === 'callers' ? [] : query ? coins.filter((c) => c.asset.toLowerCase().includes(query)) : coins.slice(0, n);
-  const callerHits = kind === 'coins' ? [] : query
-    ? rows.filter((r) => caller(r.address).name.toLowerCase().includes(query) || handle(r.address).includes(query.replace(/^@/, '')) || r.address.toLowerCase().startsWith(query))
-    : rows.slice(0, n);
+  const coins = allCoins.filter((c) => inGroup(group, c.asset, c.desk) && (!query || c.asset.toLowerCase().includes(query) || coinName(c.asset).toLowerCase().includes(query)));
+  const callers = allCallers.filter(
+    (r) => !query || caller(r.address).name.toLowerCase().includes(query) || handle(r.address).includes(query.replace(/^@/, '')) || r.address.toLowerCase().startsWith(query),
+  );
+  const count = (n: number) => (query ? ` (${n})` : '');
+  const other = tab === 'coins' ? callers.length : coins.length;
 
   return (
     <Screen tabs>
@@ -65,7 +66,7 @@ export default function SearchScreen() {
         <TextInput
           value={q}
           onChangeText={setQ}
-          placeholder="Callers, coins or a wallet address"
+          placeholder={tab === 'coins' ? 'Search coins, like SOL or Tesla' : 'Search callers by name or wallet'}
           placeholderTextColor={colors.textFaint}
           autoCapitalize="none"
           autoCorrect={false}
@@ -81,51 +82,38 @@ export default function SearchScreen() {
       </View>
 
       <View style={{ marginTop: space.md }}>
-        <Segmented<Kind>
+        <Segmented<Tab>
           items={[
-            { key: 'all', label: 'All' },
-            { key: 'coins', label: 'Coins' },
-            { key: 'callers', label: 'Callers' },
+            { key: 'coins', label: `Coins${count(coins.length)}` },
+            { key: 'callers', label: `Callers${count(callers.length)}` },
           ]}
-          value={kind}
-          onChange={setKind}
+          value={tab}
+          onChange={setTab}
         />
       </View>
-      {kind !== 'callers' ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingBottom: space.xs }}>
-          {COIN_GROUPS.map((g) => (
-            <Chip key={g.key} label={g.label} selected={group === g.key} onPress={() => setGroup(g.key)} />
-          ))}
-        </ScrollView>
-      ) : null}
 
-      {coinHits.length ? (
-        <>
-          <SectionHead title={query ? 'Coins' : 'Trending coins'} action={kind === 'all' && !query ? 'See all' : undefined} onAction={() => setKind('coins')} />
-          {coinHits.map((c) => (
-            <AssetRow key={c.asset} asset={c.asset} spot={c.spot} dip={c.dip} rise={c.rise} onPress={() => router.push(`/coin/${encodeURIComponent(c.asset)}` as Href)} />
-          ))}
-        </>
-      ) : null}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+        {tab === 'coins'
+          ? COIN_GROUPS.map((g) => <Chip key={g.key} label={g.label} selected={group === g.key} onPress={() => setGroup(g.key)} />)
+          : RANKS.map((r) => <Chip key={r.key} label={r.label} selected={rank === r.key} onPress={() => setRank(r.key)} />)}
+      </ScrollView>
+      <Text style={styles.note}>
+        {tab === 'coins'
+          ? `${coins.length} coin${coins.length === 1 ? '' : 's'} · most live calls first`
+          : `${callers.length} caller${callers.length === 1 ? '' : 's'} · ${RANKS.find((r) => r.key === rank)!.note}`}
+      </Text>
 
-      {callerHits.length ? (
-        <>
-          <SectionHead title={query ? 'Callers' : 'Top callers'} action={query ? undefined : kind === 'all' ? 'See all' : 'Leaderboard'} onAction={() => (kind === 'all' ? setKind('callers') : router.navigate('/leaderboard' as Href))} />
-          {kind === 'callers' ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingBottom: space.sm }}>
-              {RANKS.map((r) => (
-                <Chip key={r.key} label={r.label} selected={rank === r.key} onPress={() => setRank(r.key)} />
-              ))}
-            </ScrollView>
-          ) : null}
-          {callerHits.map((r) => (
-            <CallerRow key={r.address} r={r} rank={rows.indexOf(r) + 1} me={address} assets={assetsBy.get(r.address) ?? []} />
-          ))}
-        </>
-      ) : null}
+      {tab === 'coins'
+        ? coins.map((c) => <AssetRow key={c.asset} asset={c.asset} spot={c.spot} dip={c.dip} rise={c.rise} onPress={() => router.push(`/coin/${encodeURIComponent(c.asset)}` as Href)} />)
+        : callers.map((r, i) => <CallerRow key={r.address} r={r} rank={i + 1} me={address} assets={assetsBy.get(r.address) ?? []} />)}
 
-      {!coinHits.length && !callerHits.length ? (
-        query ? <Empty title={`Nothing matches “${q.trim()}”`} body="Try a coin like SOL, or a caller’s name." /> : <Empty title="Nothing here yet" body="Try another filter." />
+      {(tab === 'coins' ? coins : callers).length === 0 ? (
+        <Empty
+          title={query ? `No ${tab} match “${q.trim()}”` : `No ${tab} here yet`}
+          body={other ? `${other} ${tab === 'coins' ? 'caller' : 'coin'}${other === 1 ? '' : 's'} match. Switch tabs to see ${other === 1 ? 'it' : 'them'}.` : query ? 'Try a coin like SOL, or a caller’s name.' : 'Try another filter.'}
+          action={other ? `Show ${tab === 'coins' ? 'callers' : 'coins'}` : undefined}
+          onAction={() => setTab(tab === 'coins' ? 'callers' : 'coins')}
+        />
       ) : null}
     </Screen>
   );
@@ -134,4 +122,5 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.surface2, borderRadius: radius.md, paddingHorizontal: space.md, height: 46 },
   input: { flex: 1, height: '100%', fontFamily: fonts.body, fontSize: 15, color: colors.text, outlineStyle: 'none' } as object,
+  note: { fontFamily: fonts.body, fontSize: 12, color: colors.textFaint, marginTop: space.sm, marginBottom: space.xs },
 });
