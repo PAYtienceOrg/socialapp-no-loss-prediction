@@ -137,7 +137,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  balanceRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md, marginTop: space.xs },
+  balanceRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.xs },
   balanceLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.textDim },
   balance: { fontFamily: fonts.bodyBold, fontSize: 40, lineHeight: 48, color: colors.text, letterSpacing: -1, fontVariant: ['tabular-nums'] },
   cents: { color: colors.textFaint },
