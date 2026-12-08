@@ -79,7 +79,7 @@ export function Screen({
   return (
     <View style={{ flex: 1, backgroundColor: colors.skyBottom }}>
       <SkyBackground floor={floor} clouds={clouds} />
-      <View style={{ paddingTop: insets.top }}>{header}</View>
+      <View style={{ paddingTop: insets.top + (Platform.OS === 'web' ? space.lg : space.xs) }}>{header}</View>
       {scroll ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={inner} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {children}
@@ -318,23 +318,23 @@ export function ProgressBar({ value, color = colors.sprout, height = 12 }: { val
 /* ------------------------------------------------- tab screens (FOMO-style) */
 
 /** The top of a tab: a big title on the left, the devnet tag, and an optional right slot. */
-export function TopBar({ title, right, logo, compact }: { title: string; right?: ReactNode; logo?: boolean; compact?: boolean }) {
+export function TopBar({ title, right, logo }: { title: string; right?: ReactNode; logo?: boolean }) {
   return (
     <View style={styles.topBar}>
       <Text style={[styles.topTitle, logo && { fontFamily: fonts.display, fontSize: 26 }, { flexShrink: 0 }]} numberOfLines={1}>
         {title}
       </Text>
-      <DevnetBadge short={compact} />
+      <DevnetBadge />
       <View style={{ flex: 1 }} />
       {right}
     </View>
   );
 }
 
-export function DevnetBadge({ short }: { short?: boolean }) {
+export function DevnetBadge() {
   return (
     <View style={styles.devnet}>
-      <Text style={styles.devnetText}>{short ? 'devnet' : 'devnet · test money'}</Text>
+      <Text style={styles.devnetText}>devnet</Text>
     </View>
   );
 }

@@ -82,7 +82,7 @@ export default function LeaderboardScreen() {
 
   return (
     <Screen tabs>
-      <TopBar compact title="Leaderboard" right={<LabeledSwitch label="Following" value={onlyFollowing} onChange={setOnlyFollowing} />} />
+      <TopBar title="Leaderboard" right={<LabeledSwitch label="Following" value={onlyFollowing} onChange={setOnlyFollowing} />} />
       <Segmented<Board>
         items={[
           { key: 'traders', label: 'Traders' },
@@ -103,7 +103,15 @@ export default function LeaderboardScreen() {
         </Row>
       </Row>
 
-      {board === 'traders' ? (
+      {onlyFollowing && !following.length ? (
+        <Empty
+          title="You’re not following anyone yet"
+          body="Follow callers from their profile, then compare them here."
+          mood="happy"
+          action="Show everyone"
+          onAction={() => setOnlyFollowing(false)}
+        />
+      ) : board === 'traders' ? (
         <>
           {myIdx >= 0 && address ? (
             <View style={[styles.you, { backgroundColor: colors.accentSoft }]}>

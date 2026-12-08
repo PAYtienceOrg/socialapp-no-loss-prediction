@@ -18,13 +18,12 @@ Leaderboard and Profile. The look is dark and dense, with Sprout kept for the fr
 moments.
 
 - **Home.**
-  - Your test balance, with a "Get test USDC" button.
+  - Your test balance, with a **Deposit** button (1,000 test USDC, once an hour).
   - The biggest payouts right now.
   - The coins people are calling: live price, and how many open calls say dip or rise.
     Filter by All, Crypto, Stocks or Pre-IPO, and tap one for its coin page.
-- **Search.** Two tabs, each with one row of filters: *Coins* (All, Crypto, Stocks,
-  Pre-IPO; matches symbol or name, like "tesla") and *Callers* (top paid, most calls or
-  best hit rate; matches name, handle or wallet). Counts show on the tabs while typing.
+- **Search.** Just a search box, with Sprout until you type. Matches coins by symbol or
+  name ("tesla") and callers by name, handle or wallet.
 - **Coin pages**, like FOMO's: the price with a chart you can drag across (1D to 1Y),
   dashed lines at the nearest live dip and rise targets, then *Holders* (who has a live
   call on it, by how much they locked), *Feed* (every call on it) and *About*.

@@ -48,20 +48,15 @@ you holding a coin worth less than you paid. Use these instead:
 Five tabs, in FOMO's order: Home, Search, Feed, Leaderboard, Profile.
 
 1. **Home**
-   - Your test balance (USDC on the device wallet) and **Get test USDC**, where FOMO has
-     Deposit. Below it: what you've been paid upfront.
+   - Your test balance (USDC on the device wallet) and **Deposit** (1,000 test USDC from the
+     faucet, once an hour; pressed early, it says when). Below it: what you've been paid upfront.
    - **Biggest payouts right now:** a strip of the open calls that paid the most.
    - **Coins people are calling:** each asset's live price and how many open calls say
      dip or rise. Chips filter by All, Crypto, Stocks (stocks, funds, metals) or
      Pre-IPO. Tap one to open its coin page.
-2. **Search:** two tabs, *Coins* and *Callers*, each with one row of filters and a line
-   saying how many match and how they're sorted.
-   - Coins: All, Crypto, Stocks or Pre-IPO, most live calls first. Matches the symbol or
-     the name ("tesla" finds TSLAon).
-   - Callers: ranked by top paid, most calls or best hit rate. Matches name, handle or
-     wallet address.
-   - While typing, the tabs show their counts; if only the other tab matches, the empty
-     state offers to switch. It only filters what is already loaded (no RPC calls).
+2. **Search:** just a search box. Before typing, Sprout suggests what to try. As you type:
+   matching coins (symbol or name, so "tesla" finds TSLAon) and callers (name, handle or
+   wallet). It only filters what is already loaded (no RPC calls).
 3. **Feed**
    - Newest first. A **Following** on/off switch at the top right: off shows everyone.
    - A coin filter can come in from a link (`/feed?asset=SOL`).

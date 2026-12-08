@@ -75,7 +75,13 @@ export default function HomeScreen() {
           </Text>
           <Text style={styles.paidLine}>{address ? `+${money(myPaid)} paid to you upfront` : 'No wallet yet: it’s made when you get test money'}</Text>
         </View>
-        <Button small title={busy ? 'Sending…' : wait > 0 ? `More in ${Math.ceil(wait / 60_000)}m` : 'Get test USDC'} loading={busy} disabled={busy || wait > 0} onPress={claim} />
+        <Button
+          small
+          title={busy ? 'Sending…' : 'Deposit'}
+          loading={busy}
+          disabled={busy}
+          onPress={() => (wait > 0 ? setMsg(`Test USDC is once an hour. More in ${Math.ceil(wait / 60_000)} min.`) : void claim())}
+        />
       </View>
       {msg ? (
         <T v="small" style={{ marginTop: space.sm }}>

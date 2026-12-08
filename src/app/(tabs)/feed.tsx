@@ -31,7 +31,7 @@ export default function FeedScreen() {
 
   return (
     <Screen tabs>
-      <TopBar compact
+      <TopBar
         title="Feed"
         right={
           <LabeledSwitch label={following.length ? `Following (${following.length})` : 'Following'} value={scope === 'following'} onChange={(on) => setScope(on ? 'following' : 'all')} />
