@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -29,7 +29,7 @@ export default function CallScreen() {
           <T v="bodyBold" center>
             {status === 'loading' ? 'Finding this call on Solana…' : 'This call isn’t on Solana devnet.'}
           </T>
-          {status !== 'loading' ? <Button small title="See all calls" onPress={() => router.replace('/')} /> : null}
+          {status !== 'loading' ? <Button small title="See all calls" onPress={() => router.replace('/feed' as Href)} /> : null}
         </View>
       </Screen>
     );
@@ -181,6 +181,6 @@ function Fact({ k, v, link }: { k: string; v: string; link?: boolean }) {
 const styles = StyleSheet.create({
   payBox: { marginTop: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.rewardSoft, borderRadius: radius.md, borderWidth: 2, borderColor: colors.reward, padding: space.md },
   payText: { flex: 1, fontFamily: fonts.display, fontSize: 20, color: colors.reward },
-  countdown: { marginTop: space.md, alignItems: 'center', backgroundColor: colors.navy, borderRadius: radius.md, paddingVertical: space.sm },
-  countdownText: { fontFamily: fonts.display, fontSize: 30, color: colors.white, fontVariant: ['tabular-nums'] },
+  countdown: { marginTop: space.md, alignItems: 'center', backgroundColor: colors.surface2, borderRadius: radius.md, paddingVertical: space.sm },
+  countdownText: { fontFamily: fonts.bodyBold, fontSize: 30, color: colors.white, fontVariant: ['tabular-nums'] },
 });

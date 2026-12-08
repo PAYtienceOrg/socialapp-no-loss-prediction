@@ -35,3 +35,9 @@ export function caller(address: string): Caller {
   cache.set(address, c);
   return c;
 }
+
+/** A short handle for a wallet, like "@otter_x7k". */
+export function handle(address: string): string {
+  const c = caller(address);
+  return `@${c.name.split(' ')[1].toLowerCase()}_${c.tag.toLowerCase()}`;
+}

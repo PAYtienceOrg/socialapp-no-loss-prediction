@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -11,7 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
-import { colors } from '@/theme';
+import { ART_INK, colors } from '@/theme';
 
 export const MASCOT_NAME = 'Sprout';
 
@@ -38,7 +38,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const INK = colors.navy;
+const INK = ART_INK;
 const BODY = '#1E62F0';
 const BODY_LIGHT = '#4C8DFF';
 const FEET = '#1747C7';
@@ -53,6 +53,7 @@ export function Sprout({
   animate = true,
   style,
 }: Props) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const reduce = useReducedMotion();
   const bob = useSharedValue(0);
   const leaf = useSharedValue(0);
@@ -85,12 +86,12 @@ export function Sprout({
     <Animated.View style={[{ width: size, height: size * 1.2 }, bodyStyle, style]}>
       <Svg width="100%" height="100%" viewBox="0 0 200 240">
         <Defs>
-          <RadialGradient id="gloss" cx="38%" cy="30%" r="75%">
+          <RadialGradient id={`gloss${uid}`} cx="38%" cy="30%" r="75%">
             <Stop offset="0" stopColor={BODY_LIGHT} />
             <Stop offset="0.55" stopColor={BODY} />
             <Stop offset="1" stopColor="#1650D6" />
           </RadialGradient>
-          <RadialGradient id="coinG" cx="40%" cy="35%" r="70%">
+          <RadialGradient id={`coinG${uid}`} cx="40%" cy="35%" r="70%">
             <Stop offset="0" stopColor="#FFE17A" />
             <Stop offset="1" stopColor={colors.coin} />
           </RadialGradient>
@@ -114,7 +115,7 @@ export function Sprout({
         {/* body */}
         <Path
           d="M100 54 C 142 54, 166 98, 166 142 C 166 186, 138 206, 100 206 C 62 206, 34 186, 34 142 C 34 98, 58 54, 100 54 Z"
-          fill="url(#gloss)"
+          fill={`url(#gloss${uid})`}
           stroke={INK}
           strokeWidth={4.5}
         />
@@ -131,7 +132,7 @@ export function Sprout({
         {/* front arm */}
         <Arm side="right" pose={pose} />
 
-        <PropLayer prop={prop} signText={signText} />
+        <PropLayer prop={prop} signText={signText} uid={uid} />
       </Svg>
     </Animated.View>
   );
@@ -290,12 +291,12 @@ function Face({ mood }: { mood: SproutMood }) {
   }
 }
 
-function PropLayer({ prop, signText }: { prop: SproutProp; signText: string }) {
+function PropLayer({ prop, signText, uid }: { prop: SproutProp; signText: string; uid: string }) {
   switch (prop) {
     case 'coin':
       return (
         <G transform="translate(100 12)">
-          <Circle r={17} fill="url(#coinG)" stroke={INK} strokeWidth={3.5} />
+          <Circle r={17} fill={`url(#coinG${uid})`} stroke={INK} strokeWidth={3.5} />
           <Circle cx={-5} cy={-3} r={2.2} fill={INK} />
           <Circle cx={5} cy={-3} r={2.2} fill={INK} />
           <Path d="M-6 4 Q 0 10 6 4" stroke={INK} strokeWidth={2.5} fill="none" strokeLinecap="round" />

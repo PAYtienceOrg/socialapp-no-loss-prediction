@@ -1,138 +1,138 @@
+// Home: your test balance, the biggest payouts right now, the coins people are calling, and what ends soon.
+import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { SkyBackground } from '@/components/Art';
-import { CallCard, CrowdStrip, useNow } from '@/components/calls';
+import { AssetRow, Avatar, CallRow, TopCallCard, useNow } from '@/components/calls';
 import { Sprout } from '@/components/Sprout';
-import { Button, Chip, Row, T } from '@/components/ui';
-import { crowd, refreshFeed, statusOf, useFeed } from '@/lib/feed';
+import { Button, Empty, Screen, SectionHead, T, TopBar } from '@/components/ui';
+import { crowd, refreshFeed, spotOf, useFeed } from '@/lib/feed';
 import { money } from '@/lib/format';
-import { useMe } from '@/lib/me';
-import { colors, fonts, MAX_WIDTH, radius, space, sticker } from '@/theme';
+import { claimTestMoney, faucetWait, useMe } from '@/lib/me';
+import { colors, fonts, radius, space } from '@/theme';
 
-type Filter = 'live' | 'new' | 'hit';
-
-export default function FeedScreen() {
-  const insets = useSafeAreaInsets();
+export default function HomeScreen() {
   const { status, error, health, calls, finals } = useFeed();
-  const { address } = useMe();
+  const { address, balances } = useMe();
   const now = useNow(15_000);
-  const [filter, setFilter] = useState<Filter>('live');
-  const [asset, setAsset] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
 
-  const strip = useMemo(() => crowd(calls, now), [calls, now]);
-  const totals = useMemo(
-    () => ({ paid: calls.reduce((s, c) => s + c.reward, 0), callers: new Set(calls.map((c) => c.user)).size, live: calls.filter((c) => c.endsAt > now).length }),
-    [calls, now],
-  );
-  const list = useMemo(() => {
-    let xs = asset ? calls.filter((c) => c.asset === asset) : calls;
-    if (filter === 'live') xs = xs.filter((c) => c.endsAt > now).sort((a, b) => a.endsAt - b.endsAt);
-    else if (filter === 'new') xs = [...xs].sort((a, b) => (b.calledAt ?? 0) - (a.calledAt ?? 0) || b.endsAt - a.endsAt);
-    else xs = xs.filter((c) => statusOf(c, health, finals, now).kind === 'hit').sort((a, b) => b.endsAt - a.endsAt);
-    return xs;
-  }, [calls, filter, asset, health, finals, now]);
+  const usdc = health?.usdc_mint && balances ? (balances.byMint[health.usdc_mint] ?? 0) : 0;
+  const [whole, cents] = usdc.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split('.');
+  const myPaid = useMemo(() => calls.filter((c) => c.user === address).reduce((s, c) => s + c.reward, 0), [calls, address]);
+  const live = useMemo(() => calls.filter((c) => c.endsAt > now), [calls, now]);
+  const top = useMemo(() => [...live].sort((a, b) => b.reward - a.reward).slice(0, 8), [live]);
+  const endingSoon = useMemo(() => [...live].sort((a, b) => a.endsAt - b.endsAt).slice(0, 3), [live]);
+  const coins = useMemo(() => {
+    const byAsset = new Map(crowd(calls, now).map((c) => [c.asset, c]));
+    const listed = (health?.assets ?? []).map((a) => a.asset);
+    const names = [...new Set([...byAsset.keys(), ...listed])];
+    return names
+      .map((asset) => ({ asset, spot: spotOf(health, asset), dip: byAsset.get(asset)?.dip ?? 0, rise: byAsset.get(asset)?.rise ?? 0 }))
+      .sort((a, b) => b.dip + b.rise - (a.dip + a.rise));
+  }, [calls, health, now]);
+  const callers = useMemo(() => new Set(calls.map((c) => c.user)).size, [calls]);
+  const paidAll = useMemo(() => calls.reduce((s, c) => s + c.reward, 0), [calls]);
+  const wait = faucetWait('USDC');
+
+  const claim = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await claimTestMoney('USDC');
+      setMsg('1,000 test USDC is on its way. Copy a call from the feed!');
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.skyBottom }}>
-      <SkyBackground />
-      <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: 130 + insets.bottom, paddingHorizontal: space.lg, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await refreshFeed();
-              setRefreshing(false);
-            }}
-          />
-        }>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={styles.logo}>Called It</Text>
-          <View style={styles.devnet}>
-            <Text style={styles.devnetText}>Solana devnet · test money</Text>
-          </View>
-        </Row>
+    <Screen tabs>
+      <TopBar
+        title="Called It"
+        logo
+        right={
+          address ? (
+            <Pressable accessibilityRole="link" accessibilityLabel="Your profile" onPress={() => router.navigate('/profile' as Href)}>
+              <Avatar address={address} size={32} />
+            </Pressable>
+          ) : null
+        }
+      />
 
-        <View style={[styles.hero, sticker(4)]}>
-          <View style={{ flex: 1, gap: 6 }}>
-            <T v="h2">Get paid to call it.</T>
-            <T v="small" color={colors.ink}>
-              Call where a price goes. A market maker pays you the moment you call. No liquidations, ever.
-            </T>
-          </View>
-          <Sprout size={96} pose="cheer" mood="excited" prop="sign" signText="Called it!" />
+      {/* balance, like FOMO's portfolio header */}
+      <View style={styles.balanceRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.balanceLabel}>Your test balance</Text>
+          <Text style={styles.balance} numberOfLines={1} adjustsFontSizeToFit>
+            ${whole}
+            <Text style={styles.cents}>.{cents}</Text>
+          </Text>
+          <Text style={styles.paidLine}>{address ? `+${money(myPaid)} paid to you upfront` : 'No wallet yet: it’s made when you get test money'}</Text>
         </View>
-
-        <Row gap={space.sm} style={{ marginTop: space.md }}>
-          <Stat big={money(totals.paid)} small="paid upfront" />
-          <Stat big={String(totals.live)} small="live calls" />
-          <Stat big={String(totals.callers)} small="callers" />
-        </Row>
-
-        <T v="label" style={{ marginTop: space.xl, marginBottom: 4 }}>
-          What the crowd is calling
+        <Button small title={busy ? 'Sending…' : wait > 0 ? `More in ${Math.ceil(wait / 60_000)}m` : 'Get test USDC'} loading={busy} disabled={busy || wait > 0} onPress={claim} />
+      </View>
+      {msg ? (
+        <T v="small" style={{ marginTop: space.sm }}>
+          {msg}
         </T>
-        <CrowdStrip crowd={strip} selected={asset} onSelect={setAsset} />
+      ) : null}
 
-        <Row gap={space.sm} style={{ marginTop: space.lg, marginBottom: space.md, flexWrap: 'wrap' }}>
-          <Chip label="⏳ Live" selected={filter === 'live'} onPress={() => setFilter('live')} />
-          <Chip label="✨ Just called" selected={filter === 'new'} onPress={() => setFilter('new')} />
-          <Chip label="🎯 Called it" selected={filter === 'hit'} onPress={() => setFilter('hit')} />
-        </Row>
+      {/* the pitch, with the mascot */}
+      <View style={styles.pitch}>
+        <Sprout size={64} mood="excited" pose="hold" prop="coin" />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.pitchTitle}>Get paid to call it.</Text>
+          <T v="small">Call where a price goes. A market maker pays you the moment you call. No liquidations, ever.</T>
+        </View>
+      </View>
 
-        {status === 'loading' ? (
-          <View style={styles.empty}>
-            <ActivityIndicator color={colors.navy} />
-            <T v="small">Reading calls from Solana…</T>
-          </View>
-        ) : status === 'error' ? (
-          <View style={styles.empty}>
-            <Sprout size={110} mood="worried" prop="sweat" />
-            <T v="bodyBold" center>
-              {error ?? 'Can’t reach Solana right now.'}
-            </T>
-            <Button small title="Try again" onPress={() => void refreshFeed()} />
-          </View>
-        ) : list.length === 0 ? (
-          <View style={styles.empty}>
-            <Sprout size={110} mood="sleepy" prop="zzz" />
-            <T v="bodyBold" center>
-              {filter === 'hit' ? 'No hits judged yet.' : 'Nothing here yet.'}
-            </T>
-            <T v="small" center>
-              {filter === 'hit' ? 'Ended calls show up here once the price at the end is in.' : 'Pull to refresh, or try another filter.'}
-            </T>
-          </View>
-        ) : (
-          list.map((c) => <CallCard key={c.address} c={c} health={health} finals={finals} now={now} me={address} />)
-        )}
-      </ScrollView>
-    </View>
-  );
-}
+      {status === 'loading' ? (
+        <View style={{ alignItems: 'center', paddingVertical: space.xxl, gap: space.sm }}>
+          <ActivityIndicator color={colors.text} />
+          <T v="small">Reading calls from Solana…</T>
+        </View>
+      ) : status === 'error' && !calls.length ? (
+        <Empty title={error ?? 'Can’t reach Solana right now.'} mood="worried" prop="sweat" action="Try again" onAction={() => void refreshFeed()} />
+      ) : (
+        <>
+          <SectionHead icon="💰" title="Biggest payouts right now" action="Feed" onAction={() => router.navigate('/feed' as Href)} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingRight: space.lg }} style={{ marginHorizontal: -space.lg, paddingLeft: space.lg }}>
+            {top.map((c) => (
+              <TopCallCard key={c.address} c={c} />
+            ))}
+          </ScrollView>
 
-function Stat({ big, small }: { big: string; small: string }) {
-  return (
-    <View style={[styles.stat, sticker(3)]}>
-      <Text style={styles.statBig} numberOfLines={1}>
-        {big}
-      </Text>
-      <Text style={styles.statSmall}>{small}</Text>
-    </View>
+          <SectionHead title="Coins people are calling" action="Search" onAction={() => router.navigate('/search' as Href)} />
+          <View>
+            {coins.map((c) => (
+              <AssetRow key={c.asset} asset={c.asset} spot={c.spot} dip={c.dip} rise={c.rise} onPress={() => router.navigate(`/feed?asset=${encodeURIComponent(c.asset)}` as Href)} />
+            ))}
+          </View>
+
+          <SectionHead icon="⏳" title="Ending soon" action="All live calls" onAction={() => router.navigate('/feed?show=live' as Href)} />
+          {endingSoon.map((c) => (
+            <CallRow key={c.address} c={c} health={health} finals={finals} now={now} me={address} />
+          ))}
+
+          <T v="tiny" center style={{ marginTop: space.lg }}>
+            {money(paidAll)} paid upfront · {live.length} live calls · {callers} callers · all on Solana devnet
+          </T>
+        </>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  logo: { fontFamily: fonts.display, fontSize: 30, color: colors.navy, letterSpacing: -0.5 },
-  devnet: { backgroundColor: colors.practice, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.navy, paddingHorizontal: 10, paddingVertical: 4 },
-  devnetText: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.navy },
-  hero: { marginTop: space.md, backgroundColor: colors.paper, borderRadius: radius.lg, padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  stat: { flex: 1, backgroundColor: colors.cream, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center' },
-  statBig: { fontFamily: fonts.display, fontSize: 20, color: colors.navy },
-  statSmall: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.muted },
-  empty: { alignItems: 'center', gap: space.sm, paddingVertical: space.xxl },
+  balanceRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md, marginTop: space.xs },
+  balanceLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.textDim },
+  balance: { fontFamily: fonts.bodyBold, fontSize: 40, lineHeight: 48, color: colors.text, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  cents: { color: colors.textFaint },
+  paidLine: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.reward },
+  pitch: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.lg, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, paddingVertical: space.sm, paddingHorizontal: space.md },
+  pitchTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
 });

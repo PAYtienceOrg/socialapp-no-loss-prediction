@@ -182,11 +182,11 @@ export function HoldButton({
 }
 
 const styles = StyleSheet.create({
-  shadow: { borderRadius: radius.pill, boxShadow: '0 8px 20px rgba(27, 33, 66, 0.18)' },
+  shadow: { borderRadius: radius.pill, boxShadow: '0 8px 24px rgba(45, 212, 191, 0.15)' },
   button: {
     minHeight: 58,
     borderRadius: radius.pill,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.surface3,
     overflow: 'hidden',
     justifyContent: 'center',
   },

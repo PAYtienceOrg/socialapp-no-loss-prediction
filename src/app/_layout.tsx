@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PhoneFrame } from '@/components/PhoneFrame';
 import { startFeed } from '@/lib/feed';
+import { loadFollowing } from '@/lib/follow';
 import { loadMe } from '@/lib/me';
 import { colors } from '@/theme';
 
@@ -19,7 +20,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const theme = {
   ...DefaultTheme,
-  colors: { ...DefaultTheme.colors, background: colors.skyBottom, card: colors.paper, text: colors.ink },
+  dark: true,
+  colors: { ...DefaultTheme.colors, background: colors.bg, card: colors.surface, text: colors.text, border: colors.line, primary: colors.accent },
 };
 
 export default function RootLayout() {
@@ -28,6 +30,7 @@ export default function RootLayout() {
   useEffect(() => {
     startFeed();
     void loadMe();
+    void loadFollowing();
   }, []);
 
   useEffect(() => {
@@ -40,9 +43,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={theme}>
         <SafeAreaProvider>
-          <StatusBar style="dark" />
+          <StatusBar style="light" />
           <PhoneFrame>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.skyBottom } }}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="c/[id]" />
               <Stack.Screen name="caller/[id]" />

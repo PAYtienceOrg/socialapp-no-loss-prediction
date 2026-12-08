@@ -48,7 +48,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: '#E4E7F0', alignItems: 'center', justifyContent: 'center', gap: 14 },
+  backdrop: { flex: 1, backgroundColor: '#07080D', backgroundImage: 'radial-gradient(ellipse at 50% 0%, #2A2F6B 0%, #07080D 60%)', alignItems: 'center', justifyContent: 'center', gap: 14 } as object,
   phone: {
     position: 'absolute',
     top: 0,
@@ -57,9 +57,9 @@ const styles = StyleSheet.create({
     height: PHONE.height,
     padding: BEZEL,
     borderRadius: 56,
-    backgroundColor: colors.ink,
-    boxShadow: '0 24px 60px rgba(27, 33, 66, 0.25)',
+    backgroundColor: '#2B2E40',
+    boxShadow: '0 24px 80px rgba(124, 140, 255, 0.25)',
   },
-  screen: { flex: 1, borderRadius: 46, overflow: 'clip' as 'hidden', backgroundColor: colors.chalk },
-  caption: { fontFamily: fonts.body, fontSize: 13, color: colors.slate },
+  screen: { flex: 1, borderRadius: 46, overflow: 'clip' as 'hidden', backgroundColor: colors.bg },
+  caption: { fontFamily: fonts.body, fontSize: 13, color: colors.textFaint },
 });

@@ -32,7 +32,7 @@ export function tap(kind: 'light' | 'medium' | 'success' = 'light') {
 type Variant = 'hero' | 'h1' | 'h2' | 'h3' | 'body' | 'bodyBold' | 'small' | 'smallBold' | 'tiny' | 'money' | 'label';
 const VARIANTS: Record<Variant, TextStyle> = {
   hero: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: colors.navy },
-  h1: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, color: colors.navy },
+  h1: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, color: colors.text },
   h2: { fontFamily: fonts.display, fontSize: 22, lineHeight: 27, color: colors.navy },
   h3: { fontFamily: fonts.displayMedium, fontSize: 18, lineHeight: 23, color: colors.navy },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.ink },
@@ -41,7 +41,7 @@ const VARIANTS: Record<Variant, TextStyle> = {
   smallBold: { fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 19, color: colors.ink },
   tiny: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
   money: { fontFamily: fonts.display, fontSize: 40, lineHeight: 46, color: colors.navy, fontVariant: ['tabular-nums'] },
-  label: { fontFamily: fonts.bodyBold, fontSize: 12, lineHeight: 16, letterSpacing: 0.8, textTransform: 'uppercase', color: colors.muted },
+  label: { fontFamily: fonts.bodyBold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.textFaint },
 };
 
 export function T({ v = 'body', color, center, style, ...rest }: TextProps & { v?: Variant; color?: string; center?: boolean }) {
@@ -73,7 +73,7 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets();
   const inner = [
-    { paddingHorizontal: padded ? space.lg : 0, paddingBottom: tabs ? 120 + insets.bottom : footer ? space.lg : space.xxl + insets.bottom, width: '100%' as const, maxWidth: MAX_WIDTH, alignSelf: 'center' as const },
+    { paddingHorizontal: padded ? space.lg : 0, paddingBottom: tabs ? 96 + insets.bottom : footer ? space.lg : space.xxl + insets.bottom, width: '100%' as const, maxWidth: MAX_WIDTH, alignSelf: 'center' as const },
     contentStyle,
   ];
   return (
@@ -138,7 +138,7 @@ export function IconButton({ icon, onPress, label, size = 40, bg = colors.paper 
 }
 
 export function Card({ children, style, onPress, color = colors.paper, flat }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; color?: string; flat?: boolean }) {
-  const base: StyleProp<ViewStyle> = [{ backgroundColor: color, borderRadius: radius.lg, padding: space.lg }, flat ? { borderWidth: 2, borderColor: colors.navy } : sticker(4), style];
+  const base: StyleProp<ViewStyle> = [{ backgroundColor: color, borderRadius: radius.lg, padding: space.lg }, flat ? { borderWidth: 1, borderColor: colors.line } : sticker(4), style];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
     <Pressable
@@ -155,9 +155,9 @@ export function Card({ children, style, onPress, color = colors.paper, flat }: {
 
 type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'sun' | 'danger';
 const BTN: Record<ButtonKind, { bg: string; fg: string }> = {
-  primary: { bg: colors.blue, fg: '#fff' },
-  secondary: { bg: colors.paper, fg: colors.navy },
-  sun: { bg: colors.coin, fg: colors.navy },
+  primary: { bg: colors.accent, fg: '#fff' },
+  secondary: { bg: colors.surface2, fg: colors.text },
+  sun: { bg: colors.white, fg: colors.onLight },
   ghost: { bg: 'transparent', fg: colors.navy },
   danger: { bg: colors.dangerSoft, fg: colors.danger },
 };
@@ -195,9 +195,9 @@ export function Button({
       style={({ pressed }) => [
         styles.btn,
         small && styles.btnSmall,
-        { backgroundColor: off && kind !== 'ghost' ? '#C9D6E6' : c.bg },
-        kind === 'ghost' ? null : sticker(pressed || off ? 0 : 4),
-        pressed && kind !== 'ghost' && { transform: [{ translateY: 4 }] },
+        { backgroundColor: off && kind !== 'ghost' ? colors.surface3 : c.bg },
+        kind === 'ghost' || kind === 'sun' || kind === 'primary' ? null : sticker(pressed || off ? 0 : 4),
+        pressed && kind !== 'ghost' && { opacity: 0.85, transform: [{ scale: 0.98 }] },
         style,
       ]}>
       {loading ? <ActivityIndicator color={c.fg} /> : icon ? <Icon name={icon} size={small ? 16 : 20} color={off ? colors.muted : c.fg} /> : null}
@@ -215,9 +215,9 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
         tap();
         onPress?.();
       }}
-      style={[styles.chip, selected ? { backgroundColor: colors.navy } : { backgroundColor: colors.paper }]}>
+      style={[styles.chip, selected ? { backgroundColor: colors.white } : { backgroundColor: colors.surface2 }]}>
       {icon}
-      <Text style={[styles.chipText, { color: selected ? '#fff' : colors.navy }]}>{label}</Text>
+      <Text style={[styles.chipText, { color: selected ? colors.onLight : colors.textDim }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -309,24 +309,119 @@ export function ListRow({ icon, title, subtitle, onPress, right }: { icon?: Reac
 
 export function ProgressBar({ value, color = colors.sprout, height = 12 }: { value: number; color?: string; height?: number }) {
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: '#E4EDF5', borderWidth: 2, borderColor: colors.navy, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height: '100%', backgroundColor: color, borderRightWidth: value > 0 && value < 1 ? 2 : 0, borderColor: colors.navy }} />
+    <View style={{ height, borderRadius: height, backgroundColor: colors.surface2, overflow: 'hidden' }}>
+      <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height: '100%', backgroundColor: color }} />
+    </View>
+  );
+}
+
+/* ------------------------------------------------- tab screens (FOMO-style) */
+
+/** The top of a tab: a big title on the left, the devnet tag, and an optional right slot. */
+export function TopBar({ title, right, logo }: { title: string; right?: ReactNode; logo?: boolean }) {
+  return (
+    <View style={styles.topBar}>
+      <Text style={[styles.topTitle, logo && { fontFamily: fonts.display, fontSize: 26 }]} numberOfLines={1}>
+        {title}
+      </Text>
+      <DevnetBadge />
+      <View style={{ flex: 1 }} />
+      {right}
+    </View>
+  );
+}
+
+export function DevnetBadge() {
+  return (
+    <View style={styles.devnet}>
+      <Text style={styles.devnetText}>devnet · test money</Text>
+    </View>
+  );
+}
+
+/** Underlined tabs across the top of a list, like FOMO's "Global | Friends". */
+export function Segmented<K extends string>({ items, value, onChange }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
+  return (
+    <View style={styles.seg}>
+      {items.map((it) => {
+        const on = it.key === value;
+        return (
+          <Pressable
+            key={it.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => {
+              tap();
+              onChange(it.key);
+            }}
+            style={styles.segItem}>
+            <Text style={[styles.segText, on && { color: colors.text }]}>{it.label}</Text>
+            <View style={[styles.segLine, on && { backgroundColor: colors.accent }]} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A small section heading with an optional link on the right. */
+export function SectionHead({ title, action, onAction, icon }: { title: string; action?: string; onAction?: () => void; icon?: string }) {
+  return (
+    <View style={styles.sectionHead}>
+      <Text style={styles.sectionTitle}>
+        {icon ? `${icon}  ` : ''}
+        {title}
+      </Text>
+      {action ? (
+        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="link">
+          <Text style={styles.sectionAction}>{action}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Sprout and a line or two, for empty lists. */
+export function Empty({ title, body, mood = 'thinking', prop, action, onAction }: { title: string; body?: string; mood?: SproutMood; prop?: SproutProp; action?: string; onAction?: () => void }) {
+  return (
+    <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.xl }}>
+      <Sprout size={96} mood={mood} prop={prop} />
+      <T v="bodyBold" center>
+        {title}
+      </T>
+      {body ? (
+        <T v="small" center>
+          {body}
+        </T>
+      ) : null}
+      {action && onAction ? <Button small kind="secondary" title={action} onPress={onAction} style={{ marginTop: space.sm }} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm, marginBottom: space.md, minHeight: 40 },
+  topTitle: { fontFamily: fonts.bodyBold, fontSize: 24, color: colors.text, letterSpacing: -0.3 },
+  devnet: { backgroundColor: colors.warnSoft, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
+  devnetText: { fontFamily: fonts.bodyBold, fontSize: 10, color: colors.warn },
+  seg: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.line, marginBottom: space.md },
+  segItem: { flex: 1, alignItems: 'center', paddingTop: 10, gap: 9 },
+  segText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textFaint },
+  segLine: { height: 2, alignSelf: 'stretch', marginHorizontal: space.xl, borderRadius: 1, backgroundColor: 'transparent' },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xl, marginBottom: space.sm },
+  sectionTitle: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
+  sectionAction: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textDim },
   banner: { backgroundColor: colors.warnSoft, borderBottomWidth: 2, borderTopWidth: 2, borderColor: colors.navy, paddingHorizontal: space.lg, paddingVertical: 6 },
   bannerText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.warn, textAlign: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
-  btn: { minHeight: 56, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.xl },
+  btn: { minHeight: 54, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.xl },
   btnSmall: { minHeight: 42, paddingHorizontal: space.lg },
-  btnText: { fontFamily: fonts.display, fontSize: 18 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.navy },
-  chipText: { fontFamily: fonts.bodyBold, fontSize: 14 },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.navy },
+  btnText: { fontFamily: fonts.bodyBold, fontSize: 17 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.sm },
+  chipText: { fontFamily: fonts.bodyBold, fontSize: 13 },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontFamily: fonts.bodyBold, fontSize: 11 },
   bubble: { backgroundColor: colors.paper, borderRadius: radius.lg, padding: space.md },
-  bubbleTail: { position: 'absolute', bottom: 14, width: 0, height: 0, borderTopWidth: 8, borderBottomWidth: 8, borderRightWidth: 10, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: colors.navy },
+  bubbleTail: { position: 'absolute', bottom: 14, width: 0, height: 0, borderTopWidth: 8, borderBottomWidth: 8, borderRightWidth: 10, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: colors.line },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.sm, borderRadius: radius.md },
 });

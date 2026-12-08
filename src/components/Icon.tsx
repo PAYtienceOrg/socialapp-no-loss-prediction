@@ -24,9 +24,12 @@ export type IconName =
   | 'clock'
   | 'share'
   | 'wallet'
-  | 'sparkle';
+  | 'sparkle'
+  | 'feed'
+  | 'trophy'
+  | 'copy';
 
-export function Icon({ name, size = 22, color = colors.navy, strokeWidth = 2.4 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
+export function Icon({ name, size = 22, color = colors.text, strokeWidth = 2.2 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   const p = { stroke: color, strokeWidth, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -118,6 +121,22 @@ export function Icon({ name, size = 22, color = colors.navy, strokeWidth = 2.4 }
               <>
                 <Rect {...p} x={3.5} y={6.5} width={17} height={12.5} rx={3} />
                 <Path {...p} d="M16 12.5 H20.5 M6 6.5 L15 3.5 L16.5 6.5" />
+              </>
+            );
+          case 'feed':
+            return (
+              <>
+                <Rect {...p} x={4} y={4.5} width={16} height={15} rx={3.5} />
+                <Path {...p} d="M8 9.5 H16 M8 13 H16 M8 16.5 H12.5" />
+              </>
+            );
+          case 'trophy':
+            return <Path {...p} d="M8 4.5 H16 V10 C16 13 14 14.5 12 14.5 C10 14.5 8 13 8 10 Z M8 6.5 H5 C5 9.5 6.5 10.5 8.2 10.8 M16 6.5 H19 C19 9.5 17.5 10.5 15.8 10.8 M12 14.5 V17.5 M8.5 19.5 H15.5" />;
+          case 'copy':
+            return (
+              <>
+                <Rect {...p} x={8} y={8} width={11.5} height={11.5} rx={2.5} />
+                <Path {...p} d="M5 15.5 V6.5 C5 5.5 5.5 5 6.5 5 H15.5" />
               </>
             );
           case 'sparkle':
