@@ -69,7 +69,8 @@ moments.
 The market maker that co-signs every call is a registered agent on Concordium's Agent Registry,
 with its Solana key linked to an accountable, identity-checked owner. The copy screen, the order
 screen and every call page check that live and show **Verified by Concordium**. Tap it for the
-full record. See [docs/CONCORDIUM.md](docs/CONCORDIUM.md).
+full record. Demo: https://calledit-app-concordium.pages.dev/agent. See
+[docs/CONCORDIUM.md](docs/CONCORDIUM.md).
 
 ### How a call works
 
@@ -97,8 +98,8 @@ npx expo start --web   # or scan the QR code with Expo Go
 To build and deploy the web app:
 
 ```bash
-npx expo export -p web
-npx wrangler pages deploy dist --project-name calledit --branch main
+npm run build:web   # expo export, then moves the fonts where Pages will upload them
+npx wrangler pages deploy dist --project-name calledit-app --branch main
 ```
 
 Optional environment variables:

@@ -2,6 +2,15 @@
 
 Built for the Concordium Trusted Agents Hackathon (Encode Club, Dec 2026).
 
+**Live demo:** https://calledit-app-concordium.pages.dev (the market maker's record:
+[/agent](https://calledit-app-concordium.pages.dev/agent)). It's built from this branch only and
+deployed to its own Cloudflare Pages project:
+
+```bash
+npm run build:web
+npx wrangler pages deploy dist --project-name calledit-app-concordium --branch main
+```
+
 ## The problem
 
 Every call in Called It, made or copied, is quoted, paid for, co-signed and broadcast by an
