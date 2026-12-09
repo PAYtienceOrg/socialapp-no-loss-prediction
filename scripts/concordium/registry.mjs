@@ -20,12 +20,12 @@
  *                    default .secrets/agent-solana.json
  * Options:
  *   CCD_NETWORK      testnet (default) | mainnet
- *   AGENT_URI        where the card is served, default https://calledit-app.pages.dev/agent-card.json
+ *   AGENT_URI        where the card is served, default the card in this repo on GitHub (raw.githubusercontent.com)
  *   AGENT_TOKEN_ID   the agent's token id; default: the newest agent your account owns
  *   SOLANA_NAMESPACE CAIP-2 id of the Solana cluster, default Solana devnet
  */
 import { createHash, createPrivateKey, createPublicKey, sign as edSign } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import {
@@ -50,11 +50,13 @@ const ROOT = resolve(import.meta.dirname, '../..');
 const NETWORK = process.env.CCD_NETWORK === 'mainnet' ? 'mainnet' : 'testnet';
 const NODE = NETWORK === 'mainnet' ? 'grpc.mainnet.concordium.software' : 'grpc.testnet.concordium.com';
 const MCP_URL = process.env.CCD_REGISTRY_URL || 'https://agent-registry-mcp.concordium.com/mcp';
-const AGENT_URI = process.env.AGENT_URI || 'https://calledit-app.pages.dev/agent-card.json';
+// Served from the public repo; the SHA-256 pinned on chain makes the content tamper-evident.
+const AGENT_URI = process.env.AGENT_URI || 'https://raw.githubusercontent.com/PAYtienceOrg/socialapp-no-loss-prediction/concordium-trusted-agent/public/agent-card.json';
 const CARD_PATH = resolve(ROOT, 'public/agent-card.json');
 // Solana devnet's CAIP-2 id. Must match SOLANA_NAMESPACE in src/live/concordium.ts.
 const SOLANA_NAMESPACE = process.env.SOLANA_NAMESPACE || 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
 const EXPLORER = `https://ccdexplorer.io/${NETWORK}`;
+const DESK_URL = (process.env.DESK_URL || 'https://api.paytience.app').replace(/\/+$/, '');
 
 /* ------------------------------------------------------------------ keys */
 
@@ -92,6 +94,24 @@ function solanaKeypair() {
     hex: Buffer.from(pub).toString('hex'),
     sign: (msg) => edSign(null, msg, key),
   };
+}
+
+/**
+ * The agent's Solana public key, for commands that don't sign with it: from the keypair file if it
+ * exists, else SOLANA_PUBKEY, else the market maker the desk reports (`mm_pubkey` on /health).
+ */
+async function solanaPublic() {
+  const file = resolve(ROOT, process.env.SOLANA_KEYPAIR || '.secrets/agent-solana.json');
+  if (existsSync(file)) return solanaKeypair();
+  let base58 = process.env.SOLANA_PUBKEY;
+  if (!base58) {
+    const health = await fetch(`${DESK_URL}/health`).then((r) => r.json());
+    base58 = health.mm_pubkey;
+    if (!base58) fail('The desk did not report mm_pubkey; set SOLANA_PUBKEY.');
+  }
+  const pub = bs58.decode(base58);
+  if (pub.length !== 32) fail(`Not a Solana public key: ${base58}`);
+  return { base58, hex: Buffer.from(pub).toString('hex'), sign: null };
 }
 
 const solanaExternalKey = (sol) => ({ namespace: SOLANA_NAMESPACE, key_type: 'ed25519', public_key_hex: sol.hex });
@@ -167,14 +187,9 @@ const commands = {
     } catch {
       /* no wallet yet */
     }
-    let sol = null;
-    try {
-      sol = solanaKeypair();
-    } catch {
-      /* no key yet */
-    }
-    if (sol) {
-      console.log(`Solana    ${sol.base58}`);
+    const sol = await solanaPublic();
+    {
+      console.log(`Solana    ${sol.base58}${sol.sign ? '' : '  (public key only: link-solana needs the keypair)'}`);
       const reg = await mcp('owner_of_key', { external_key: solanaExternalKey(sol) });
       console.log(`CIS-8     ${reg ? `linked to ${reg.owner} (${reg.status})` : 'not linked'}`);
       const agent = await mcp('agent_by_external_reference', { external_reference: { contract_address: CIS8(), kind: 'Cis8', key: solanaExternalKey(sol) } });
@@ -223,7 +238,7 @@ const commands = {
 
   async 'set-reference'() {
     const wallet = concordiumWallet();
-    const sol = solanaKeypair();
+    const sol = await solanaPublic();
     const tokenId = await agentTokenId(wallet.sender.address);
     const built = await mcp('build_set_external_reference', {
       token_id: tokenId,
@@ -235,7 +250,7 @@ const commands = {
 
   async card() {
     const wallet = concordiumWallet();
-    const sol = solanaKeypair();
+    const sol = await solanaPublic();
     const tokenId = await agentTokenId(wallet.sender.address);
     const r = await mcp('build_agent_card', {
       name: 'Called It market maker',

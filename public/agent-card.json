@@ -1,0 +1,87 @@
+{
+  "name": "Called It market maker",
+  "description": "The PAYtience market maker behind Called It, a social prediction app on Solana. It quotes every dip and rise call, pays the upfront USDC reward, pays the fees, and co-signs and broadcasts each call on Solana. Its Solana key is linked to its accountable owner on Concordium.",
+  "url": "https://raw.githubusercontent.com/PAYtienceOrg/socialapp-no-loss-prediction/concordium-trusted-agent/public/agent-card.json",
+  "version": "1.0.0",
+  "defaultInputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "authentication": {
+    "schemes": []
+  },
+  "skills": [
+    {
+      "id": "quote",
+      "name": "Quote a call",
+      "description": "Firm quotes (RFQ) for dip and rise calls, with the upfront USDC reward.",
+      "tags": [
+        "solana",
+        "options",
+        "rfq"
+      ]
+    },
+    {
+      "id": "cosign",
+      "name": "Co-sign and broadcast",
+      "description": "Pays fees and rent, co-signs open_position and broadcasts it on Solana.",
+      "tags": [
+        "solana",
+        "sponsored-fees"
+      ]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9W3D5Hj6tzzypDPrT1",
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:4JT6FdmUGTTbZZqkvX2AYQNKrWtCP8dEv3wVpUL95R364TwRrm"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:4JT6FdmUGTTbZZqkvX2AYQNKrWtCP8dEv3wVpUL95R364TwRrm",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "externalReference": {
+            "kind": "Cis8",
+            "namespace": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+            "identifier": "7i9u4xucW9KWpjSFiVUC67EKMZ1VQVK1Tt1uJdK2xwPd",
+            "contractAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "services": {
+            "quotes": "https://api.paytience.app/board",
+            "health": "https://api.paytience.app/health"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9W3D5Hj6tzzypDPrT1",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "provider": {
+    "organization": "Called It",
+    "url": "https://calledit-app.pages.dev"
+  },
+  "registrations": [
+    {
+      "agentId": 2162,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ]
+}
