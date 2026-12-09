@@ -55,34 +55,41 @@ Verified by Concordium badge, checked live
 - `src/components/AgentBadge.tsx`: the *Verified by Concordium* row
 - `src/app/agent.tsx`: the market maker's Concordium record
 - `scripts/concordium/registry.mjs`: register, link, card, pin, anchor (`npm run ccd -- <command>`)
-- `public/agent-card.json`: the Agent Card, served at `https://calledit-app.pages.dev/agent-card.json`
+- `public/agent-card.json`: the Agent Card, served from this repo on GitHub (its SHA-256 is pinned on chain)
+- `scripts/concordium/testnet-account.mjs`: testnet only, makes a Concordium account (test identity,
+  account, faucet) without the browser wallet
 
-## Setup (testnet, about 30 minutes)
+## Live on Concordium testnet
 
-1. **Concordium account.** Install the Concordium browser wallet, switch to Testnet, create an
-   identity with the test identity provider, open an account, and request test CCD from the
-   faucet in the wallet.
-2. **Keys** (both git-ignored in `.secrets/`):
-   - Export the account key from the wallet (account → *Export private key*) to
-     `.secrets/concordium-wallet.export`.
-   - Put the market maker's Solana keypair in `.secrets/agent-solana.json`, as solana-keygen JSON
-     or a base58 secret key. Its public key must equal `mm_pubkey` at
-     https://api.paytience.app/health (today `7i9u…xwPd`); `status` prints it so you can compare.
-3. **Register and link**, in this order:
+| What | Link |
+|---|---|
+| Accountable owner account | [4JT6…Rrm](https://ccdexplorer.io/testnet/account/4JT6FdmUGTTbZZqkvX2AYQNKrWtCP8dEv3wVpUL95R364TwRrm) |
+| Agent registered (CIS-8004 `register`) | [39cb…16d9](https://ccdexplorer.io/testnet/transaction/39cbb03e48c941858cc503b241867b33b41631b641eb1d479c5240ebf8d316d9) |
+| Agent Card pinned (`setAgentURI`) | [2b02…8626](https://ccdexplorer.io/testnet/transaction/2b024800292fee367fd527472ce0c194c60ec48fec302778d5cb4772da978626) |
+| Verified by Concordium badge `JyP9W3D5Hj6tzzypDPrT1` | [badge check](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9W3D5Hj6tzzypDPrT1) |
+| Accountability record for a Solana call (`RegisterData`) | [7be3…8968](https://ccdexplorer.io/testnet/transaction/7be307114ca37d488f2318cdf873a4efa1085e81fabeea34415fa32671258968) |
+| Agent Registry contract | [<12802,0>](https://ccdexplorer.io/testnet/instance/12802/0) |
+
+## Setup (testnet)
+
+1. **Concordium account.** Either run `node scripts/concordium/testnet-account.mjs` (fictional test
+   identity, account and faucet CCD; writes `.secrets/concordium-wallet.export`), or use the
+   Concordium browser wallet on Testnet and export the account key to that file.
+2. **Solana key.** Put the market maker's Solana keypair in `.secrets/agent-solana.json`, as
+   solana-keygen JSON or a base58 secret key (or point `SOLANA_KEYPAIR` at it). Its public key must
+   equal `mm_pubkey` at https://api.paytience.app/health (today `7i9u…xwPd`). Only `link-solana`
+   needs the secret; the other commands use the public key from the desk.
+3. **Register, link and pin**, in this order (everything is git-ignored under `.secrets/`):
    ```bash
-   npm run ccd -- status          # checks both keys and the network
+   npm run ccd -- status          # account, Solana key, link, agent, badge
    npm run ccd -- register        # mints the agent NFT to your account
+   npm run ccd -- card            # writes public/agent-card.json with the badge; commit + push it
+   npm run ccd -- set-uri         # pins the card's URL + SHA-256 on chain (waits for it to be live)
    npm run ccd -- link-solana     # CIS-8: the Solana key proves your account controls it
    npm run ccd -- set-reference   # the agent points at that Solana key
-   npm run ccd -- card            # writes public/agent-card.json with the badge
-   ```
-4. **Publish the card**, then pin it:
-   ```bash
-   npm run build:web && npx wrangler pages deploy dist --project-name calledit --branch main
-   npm run ccd -- set-uri         # pins the card's URL + SHA-256 on chain
    npm run ccd -- status          # Badge: valid ✓
    ```
-5. **Accountability record** for a demo call:
+4. **Accountability record** for a call:
    ```bash
    npm run ccd -- anchor <solana transaction signature>
    ```
