@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { AgentBadge } from '@/components/AgentBadge';
 import { AssetLogo, Avatar, CallerName, DirText } from '@/components/calls';
 import { AMOUNTS, ErrorCard, FundsCard, Outcomes, PayBox, SendFooter, SentView, useFunds } from '@/components/order';
 import { Sprout } from '@/components/Sprout';
@@ -129,6 +130,8 @@ export default function CopyScreen() {
           </Card>
           <Gap />
           <Outcomes plan={plan} />
+          <Gap />
+          <AgentBadge />
           <Gap />
           {short ? <FundsCard plan={plan} have={have} needToken={needToken} otherSide="Copy a dip call instead: it only needs test USDC." /> : null}
           <ErrorCard error={sendError} />

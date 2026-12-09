@@ -2,6 +2,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AgentBadge } from '@/components/AgentBadge';
 import { Coin } from '@/components/Art';
 import { AssetLogo, Avatar, CallerName, DirText, progressLine, StatusPill, useNow } from '@/components/calls';
 import { Sprout } from '@/components/Sprout';
@@ -152,6 +153,8 @@ export default function CallScreen() {
           <Fact k="On Solana" v={`${short(c.address)} ↗`} link />
         </Pressable>
       </Card>
+      <Gap />
+      <AgentBadge pubkey={c.marketMaker} />
       <Gap />
       <Button title="Post on X" kind="secondary" onPress={() => postOnX(c, mine)} />
     </Screen>

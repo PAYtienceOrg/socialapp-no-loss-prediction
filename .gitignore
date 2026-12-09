@@ -33,6 +33,9 @@ yarn-error.*
 # local env files
 .env*.local
 
+# Concordium + Solana keys for scripts/concordium
+.secrets/
+
 # typescript
 *.tsbuildinfo
 

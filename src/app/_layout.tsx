@@ -47,6 +47,7 @@ export default function RootLayout() {
           <PhoneFrame>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="agent" />
               <Stack.Screen name="c/[id]" />
               <Stack.Screen name="caller/[id]" />
               <Stack.Screen name="coin/[asset]" />

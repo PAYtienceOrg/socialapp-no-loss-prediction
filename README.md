@@ -64,6 +64,13 @@ moments.
   - The market maker pays fees and rent, so a dip call needs no SOL.
 - **Sprout**, the PAYtience mascot, guides you through it.
 
+### Verified by Concordium
+
+The market maker that co-signs every call is a registered agent on Concordium's Agent Registry,
+with its Solana key linked to an accountable, identity-checked owner. The copy screen, the order
+screen and every call page check that live and show **Verified by Concordium**. Tap it for the
+full record. See [docs/CONCORDIUM.md](docs/CONCORDIUM.md).
+
 ### How a call works
 
 | Call | PAYtience deal | You lock | Paid now | If it hits | If it misses |

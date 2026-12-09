@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { AgentBadge } from '@/components/AgentBadge';
 import { AssetLogo, DirText } from '@/components/calls';
 import { AMOUNTS, ErrorCard, FundsCard, Outcomes, PayBox, SendFooter, SentView, useFunds } from '@/components/order';
 import { Sprout } from '@/components/Sprout';
@@ -178,6 +179,8 @@ export default function TradeScreen() {
           </Card>
           <Gap />
           <Outcomes plan={plan} />
+          <Gap />
+          <AgentBadge pubkey={cell.mm_pubkey} />
           <Gap />
           {short ? <FundsCard plan={plan} have={have} needToken={needToken} otherSide="Make a dip call instead: it only needs test USDC." /> : null}
           <ErrorCard error={sendError} />
