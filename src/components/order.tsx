@@ -10,6 +10,7 @@ import { Confetti } from '@/components/Confetti';
 import { HoldButton } from '@/components/HoldButton';
 import { Sprout } from '@/components/Sprout';
 import { Button, Card, Gap, Header, Row, Screen, T } from '@/components/ui';
+import { useAgentGate } from '@/lib/agent';
 import { CopyError, sendCopy, type Plan, type Sent, type Step } from '@/lib/copy';
 import { useFeed } from '@/lib/feed';
 import { day, money, pct, qty, usd, when } from '@/lib/format';
@@ -22,6 +23,7 @@ export const AMOUNTS = [25, 50, 100];
 
 const STEP_TEXT: Record<Step, string> = {
   quote: 'Getting your offer…',
+  verify: 'Checking the market maker on Concordium…',
   sign: 'Signing on this device…',
   cosign: 'Market maker co-signing…',
   confirm: 'Landing on Solana…',
@@ -136,15 +138,19 @@ export function FundsCard({ plan, have, needToken, otherSide }: { plan: Plan; ha
 /** The footer: progress while sending, and the hold button. */
 export function SendFooter({
   plan,
+  agentKey,
   onSent,
   onError,
   onBusy,
 }: {
   plan: Plan;
+  /** The market maker that will co-sign; omitted means the desk's. */
+  agentKey?: string | null;
   onSent: (s: Sent) => void;
   onError: (e: { msg: string; detail?: string } | null) => void;
   onBusy?: (busy: boolean) => void;
 }) {
+  const gate = useAgentGate(agentKey);
   const [step, setStepRaw] = useState<Step | null>(null);
   const setStep = (s: Step | null) => {
     setStepRaw(s);
@@ -162,9 +168,9 @@ export function SendFooter({
       ) : null}
       <HoldButton
         key={attempt}
-        label={`Hold to call it · get ${money(plan.reward)}`}
-        hint="Signs on this device · devnet test money"
-        disabled={busy}
+        label={gate.allowed || busy ? `Hold to call it · get ${money(plan.reward)}` : gate.checking ? 'Checking the market maker…' : 'Market maker not verified'}
+        hint={gate.allowed || busy ? 'Signs on this device · devnet test money' : gate.checking ? 'Concordium Agent Registry' : 'Called It only sends calls a verified market maker co-signs'}
+        disabled={busy || !gate.allowed}
         fill={colors.reward}
         onConfirm={async () => {
           onError(null);

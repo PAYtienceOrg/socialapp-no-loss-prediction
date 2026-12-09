@@ -26,6 +26,11 @@ Agent Card (A2A + ERC-8004 format), SHA-256 pinned on chain
 Verified by Concordium badge, checked live
 ```
 
+- **The gate:** Called It only sends a call that a verified market maker will co-sign. After the
+  firm quote, it checks the exact key the quote names as co-signer, before anything is signed. If
+  that key isn't verified, or Concordium can't be reached, nothing is sent (it fails closed). The
+  hold button is disabled with "Market maker not verified" until the check passes.
+  `EXPO_PUBLIC_CCD_REQUIRE_VERIFIED=false` turns it off for local testing.
 - **In the app:** a *Verified by Concordium* row on the copy screen, the order screen and every
   call page. Tap it for the market maker's record: each check, live from Concordium testnet, with
   CCDExplorer links. If any link in the chain fails, the row says so.
@@ -122,8 +127,7 @@ maker named in the quote or on chain).
   provider. This works for a company too, through an LEI (Global FinReg).
 - **Every trade logged:** move `anchor` into the desk, so it writes the record right after it
   co-signs, and show the record link on each call page.
-- **Gate on it:** refuse to co-sign through a market maker whose badge is not valid. With several
-  market makers (`mm_count`), route only to verified ones.
+- **Route by badge:** with several market makers (`mm_count`), ask only verified ones for quotes.
 - **Next:** x402 for paid caller signals, settled in a stablecoin PLT with sponsored fees; and
   verified-human callers (Concordium ID age and region proofs over WalletConnect) on the
   leaderboard.

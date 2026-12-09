@@ -30,6 +30,35 @@ export function loadAgentTrust(pubkey: string, force = false): Promise<void> {
   return p;
 }
 
+/**
+ * The gate: Called It only sends a call that a verified market maker will co-sign. On by default;
+ * EXPO_PUBLIC_CCD_REQUIRE_VERIFIED=false turns it off (local testing against an unregistered desk).
+ */
+export const AGENT_GATE = process.env.EXPO_PUBLIC_CCD_REQUIRE_VERIFIED !== 'false';
+
+export const NOT_VERIFIED_MSG = 'This market maker isn’t verified on Concordium, so Called It won’t send this call. Nothing was taken.';
+const UNREACHABLE_MSG = 'Couldn’t reach Concordium to check the market maker, so nothing was sent. Try again in a moment.';
+
+/**
+ * Throws unless `pubkey` (the co-signer named in the firm quote) is verified right now. Fails closed:
+ * if Concordium can't be reached, the call isn't sent.
+ */
+export async function requireVerifiedAgent(pubkey: string): Promise<void> {
+  if (!AGENT_GATE) return;
+  await loadAgentTrust(pubkey);
+  const e = trust.get()[pubkey];
+  if (e?.status === 'ready' && e.trust.state === 'verified') return;
+  throw new Error(e?.status === 'error' ? UNREACHABLE_MSG : NOT_VERIFIED_MSG);
+}
+
+/** For the hold button: may this market maker co-sign a call right now? */
+export function useAgentGate(pubkey?: string | null): { allowed: boolean; checking: boolean } {
+  const { entry } = useAgentTrust(pubkey);
+  if (!AGENT_GATE) return { allowed: true, checking: false };
+  const checking = !entry || entry.status === 'loading';
+  return { allowed: entry?.status === 'ready' && entry.trust.state === 'verified', checking };
+}
+
 /** The Solana key of the market maker agent: the configured one, else the one the desk reports. */
 export function useAgentKey(): string | null {
   const { health } = useFeed();

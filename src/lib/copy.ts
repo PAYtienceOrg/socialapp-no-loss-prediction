@@ -11,6 +11,7 @@ import { friendly, type Board, type BoardCell, type BoardRow, type Product } fro
 import { broadcast, buildOpenPositionTx, confirmSignature, fetchPosition, openedPositionPda, randomNonce, signPartial, toBase } from '@/live/chain';
 import { api } from '@/live/client';
 
+import { requireVerifiedAgent } from './agent';
 import { addCall, getFeed, spotOf, type Call, type Dir } from './feed';
 import { ensureWallet, refreshBalances } from './me';
 
@@ -105,7 +106,7 @@ export async function planCopy(call: Pick<Call, 'asset' | 'dir' | 'target' | 'ex
   return planOf(o, row, cell, { date: row.expiry_ts === call.expiryTs, target: Math.abs(cell.fixed_price - call.target) < 1e-9 });
 }
 
-export type Step = 'quote' | 'sign' | 'cosign' | 'confirm';
+export type Step = 'quote' | 'verify' | 'sign' | 'cosign' | 'confirm';
 
 /** A calm message for the screen, with the raw reason kept as `detail` for the small print. */
 export class CopyError extends Error {
@@ -137,6 +138,11 @@ export async function sendCopy(plan: Plan, onStep: (s: Step) => void): Promise<S
       throw new CopyError(e);
     });
   if (quote.type === 'rfq_decline') throw new CopyError(new Error(quote.reason));
+
+  // The gate: only a market maker with a valid Verified by Concordium badge may co-sign. Checked on the
+  // key named in this firm quote, which is the key the transaction below makes the co-signer.
+  onStep('verify');
+  await requireVerifiedAgent(quote.mm_pubkey);
 
   const params = {
     user: kp.publicKey,

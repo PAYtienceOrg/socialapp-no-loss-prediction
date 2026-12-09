@@ -66,7 +66,7 @@ export default function TradeScreen() {
   return (
     <Screen
       header={<Header title="Make a call" close />}
-      footer={plan && !short ? <SendFooter plan={plan} onSent={setSent} onError={setSendError} onBusy={setBusy} /> : null}>
+      footer={plan && !short ? <SendFooter plan={plan} agentKey={cell?.mm_pubkey} onSent={setSent} onError={setSendError} onBusy={setBusy} /> : null}>
       <Row gap={space.md} style={{ marginTop: space.sm }}>
         <AssetLogo asset={asset} size={40} />
         <View style={{ flex: 1 }}>
