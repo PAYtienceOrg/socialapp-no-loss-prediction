@@ -24,7 +24,7 @@
  *   AGENT_TOKEN_ID   the agent's token id; default: the newest agent your account owns
  *   SOLANA_NAMESPACE CAIP-2 id of the Solana cluster, default Solana devnet
  */
-import { createHash, createPrivateKey, sign as edSign } from 'node:crypto';
+import { createHash, createPrivateKey, createPublicKey, sign as edSign } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -73,9 +73,11 @@ function solanaKeypair() {
   const file = resolve(ROOT, process.env.SOLANA_KEYPAIR || '.secrets/agent-solana.json');
   let bytes;
   try {
-    bytes = Uint8Array.from(JSON.parse(readFileSync(file, 'utf8')));
+    // solana-keygen JSON (64 numbers), or the base58 secret key many backends keep in an env var
+    const raw = readFileSync(file, 'utf8').trim();
+    bytes = raw.startsWith('[') ? Uint8Array.from(JSON.parse(raw)) : Uint8Array.from(bs58.decode(raw));
   } catch (e) {
-    fail(`Can't read the Solana keypair at ${file} (solana-keygen JSON format).\n${e.message}`);
+    fail(`Can't read the Solana keypair at ${file} (solana-keygen JSON, or a base58 secret key).\n${e.message}`);
   }
   if (bytes.length !== 64) fail('The Solana keypair must be 64 bytes (seed + public key).');
   const seed = bytes.subarray(0, 32);
@@ -83,6 +85,8 @@ function solanaKeypair() {
   // ed25519 private key from the raw 32-byte seed, as PKCS#8 DER
   const der = Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), Buffer.from(seed)]);
   const key = createPrivateKey({ key: der, format: 'der', type: 'pkcs8' });
+  const derived = createPublicKey(key).export({ format: 'der', type: 'spki' }).subarray(-32);
+  if (!Buffer.from(derived).equals(Buffer.from(pub))) fail('The Solana keypair is inconsistent: its public half does not match its secret.');
   return {
     base58: bs58.encode(pub),
     hex: Buffer.from(pub).toString('hex'),

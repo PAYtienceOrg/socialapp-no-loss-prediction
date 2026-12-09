@@ -65,8 +65,9 @@ Verified by Concordium badge, checked live
 2. **Keys** (both git-ignored in `.secrets/`):
    - Export the account key from the wallet (account → *Export private key*) to
      `.secrets/concordium-wallet.export`.
-   - Put the market maker's Solana keypair (solana-keygen JSON) in `.secrets/agent-solana.json`.
-     Its public key must equal `mm_pubkey` at https://api.paytience.app/health.
+   - Put the market maker's Solana keypair in `.secrets/agent-solana.json`, as solana-keygen JSON
+     or a base58 secret key. Its public key must equal `mm_pubkey` at
+     https://api.paytience.app/health (today `7i9u…xwPd`); `status` prints it so you can compare.
 3. **Register and link**, in this order:
    ```bash
    npm run ccd -- status          # checks both keys and the network
@@ -88,7 +89,9 @@ Verified by Concordium badge, checked live
 
 Every command prints its CCDExplorer link. Options: `CCD_NETWORK`, `AGENT_URI`, `AGENT_TOKEN_ID`,
 `SOLANA_NAMESPACE`, `CCD_WALLET_FILE`, `SOLANA_KEYPAIR`. App overrides: `EXPO_PUBLIC_CCD_NETWORK`,
-`EXPO_PUBLIC_CCD_AGENT_SOLANA_KEY`, `EXPO_PUBLIC_CCD_SOLANA_NAMESPACE`.
+`EXPO_PUBLIC_CCD_SOLANA_NAMESPACE`, and `EXPO_PUBLIC_CCD_AGENT_SOLANA_KEY` (only replaces the
+desk's `mm_pubkey` on the copy screen; the order screen and call pages always check the market
+maker named in the quote or on chain).
 
 ## Demo (3 minutes)
 

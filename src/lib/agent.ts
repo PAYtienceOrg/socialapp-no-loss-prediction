@@ -17,7 +17,8 @@ const inflight = new Map<string, Promise<void>>();
 
 export function loadAgentTrust(pubkey: string, force = false): Promise<void> {
   const cur = trust.get()[pubkey];
-  if (!force && cur && cur.status !== 'loading' && Date.now() - cur.at < TTL_MS) return Promise.resolve();
+  // a failed lookup (rate limit, offline) is retried on the next screen, not kept for five minutes
+  if (!force && cur?.status === 'ready' && Date.now() - cur.at < TTL_MS) return Promise.resolve();
   let p = inflight.get(pubkey);
   if (p) return p;
   if (!cur || cur.status !== 'ready') trust.set({ [pubkey]: { status: 'loading' } });
