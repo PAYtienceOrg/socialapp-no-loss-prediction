@@ -66,6 +66,8 @@ Verified by Concordium badge, checked live
 | Accountable owner account | [4JT6…Rrm](https://ccdexplorer.io/testnet/account/4JT6FdmUGTTbZZqkvX2AYQNKrWtCP8dEv3wVpUL95R364TwRrm) |
 | Agent registered (CIS-8004 `register`) | [39cb…16d9](https://ccdexplorer.io/testnet/transaction/39cbb03e48c941858cc503b241867b33b41631b641eb1d479c5240ebf8d316d9) |
 | Agent Card pinned (`setAgentURI`) | [2b02…8626](https://ccdexplorer.io/testnet/transaction/2b024800292fee367fd527472ce0c194c60ec48fec302778d5cb4772da978626) |
+| Market maker's Solana key `7i9u…xwPd` linked (CIS-8 `registerExternalKey`) | [dd9e…4648](https://ccdexplorer.io/testnet/transaction/dd9eb897b2b40ab54933098e793681c51d2d86628d7c15b127d49d656aa34648) |
+| Agent #2162 points at that key (`setExternalReference`) | [46ce…d89d](https://ccdexplorer.io/testnet/transaction/46ce696d44292f259ecfd5f816277652463c4976e206bd5a5ca127d6813cd89d) |
 | Verified by Concordium badge `JyP9W3D5Hj6tzzypDPrT1` | [badge check](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9W3D5Hj6tzzypDPrT1) |
 | Accountability record for a Solana call (`RegisterData`) | [7be3…8968](https://ccdexplorer.io/testnet/transaction/7be307114ca37d488f2318cdf873a4efa1085e81fabeea34415fa32671258968) |
 | Agent Registry contract | [<12802,0>](https://ccdexplorer.io/testnet/instance/12802/0) |
