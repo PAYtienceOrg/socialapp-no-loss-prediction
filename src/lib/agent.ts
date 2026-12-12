@@ -1,8 +1,9 @@
-// Is a verified human accountable for the market maker that co-signs a call? One lookup per Solana key,
+// Is a verified human accountable for the market maker that backs a call? One lookup per market maker
+// (a Solana key, or a Base address),
 // shared by every screen, refreshed at most every five minutes.
 import { useEffect } from 'react';
 
-import { AGENT_SOLANA_KEY, verifySolanaAgent, type AgentTrust } from '@/live/concordium';
+import { AGENT_SOLANA_KEY, verifyAgent, type AgentTrust } from '@/live/concordium';
 
 import { useFeed } from './feed';
 import { createStore } from './store';
@@ -22,7 +23,7 @@ export function loadAgentTrust(pubkey: string, force = false): Promise<void> {
   let p = inflight.get(pubkey);
   if (p) return p;
   if (!cur || cur.status !== 'ready') trust.set({ [pubkey]: { status: 'loading' } });
-  p = verifySolanaAgent(pubkey)
+  p = verifyAgent(pubkey)
     .then((t) => trust.set({ [pubkey]: { status: 'ready', trust: t, at: Date.now() } }))
     .catch((e) => trust.set({ [pubkey]: { status: 'error', error: e instanceof Error ? e.message : String(e), at: Date.now() } }))
     .finally(() => inflight.delete(pubkey));

@@ -3,14 +3,14 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { ProfileView } from '@/components/profile';
 import { Header, Screen } from '@/components/ui';
-import { useMe } from '@/lib/me';
+import { isMine, useMe } from '@/lib/me';
 
 export default function CallerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { address } = useMe();
+  const me = useMe();
   return (
     <Screen header={<Header title="Caller" />}>
-      <ProfileView address={id} self={id === address} />
+      <ProfileView address={id} self={isMine(id, me)} />
     </Screen>
   );
 }

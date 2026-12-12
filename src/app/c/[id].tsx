@@ -9,15 +9,16 @@ import { Sprout } from '@/components/Sprout';
 import { Button, Card, Divider, Gap, Header, IconButton, Row, Screen, T } from '@/components/ui';
 import { statusOf, useFeed } from '@/lib/feed';
 import { ago, money, pct, qty, short, usd, when } from '@/lib/format';
-import { useMe } from '@/lib/me';
+import { isMine, useMe } from '@/lib/me';
+import { callRef, callUrl, CHAIN_NAME } from '@/lib/links';
 import { postOnX, shareCall } from '@/lib/share';
-import { explorerAddr } from '@/live/config';
+import { isBaseCallId } from '@/live/base';
 import { colors, fonts, radius, space } from '@/theme';
 
 export default function CallScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { calls, health, finals, status } = useFeed();
-  const { address } = useMe();
+  const me = useMe();
   const now = useNow(1000);
   const [msg, setMsg] = useState<string | null>(null);
   const c = calls.find((x) => x.address === id);
@@ -28,7 +29,11 @@ export default function CallScreen() {
         <View style={{ alignItems: 'center', paddingTop: space.xxl, gap: space.md }}>
           {status === 'loading' ? <ActivityIndicator color={colors.navy} /> : <Sprout size={120} mood="thinking" />}
           <T v="bodyBold" center>
-            {status === 'loading' ? 'Finding this call on Solana…' : 'This call isn’t on Solana devnet.'}
+            {status === 'loading'
+              ? `Finding this call on ${isBaseCallId(String(id)) ? 'Base' : 'Solana'}…`
+              : isBaseCallId(String(id))
+                ? 'This call isn’t on Base Sepolia.'
+                : 'This call isn’t on Solana devnet.'}
           </T>
           {status !== 'loading' ? <Button small title="See all calls" onPress={() => router.replace('/feed' as Href)} /> : null}
         </View>
@@ -37,7 +42,7 @@ export default function CallScreen() {
   }
 
   const s = statusOf(c, health, finals, now);
-  const mine = c.user === address;
+  const mine = isMine(c.user, me);
   const sprout =
     s.kind === 'hit'
       ? { mood: 'excited' as const, pose: 'cheer' as const, prop: 'sign' as const, text: 'Called it!' }
@@ -114,7 +119,7 @@ export default function CallScreen() {
         </T>
         {(s.kind === 'hit' || s.kind === 'missed') && s.final.source === 'market' ? (
           <T v="tiny" style={{ marginTop: 4 }}>
-            Judged by the market price when it ended. PAYtience hasn’t posted the final price on devnet yet.
+            Judged by the market price when it ended. PAYtience hasn’t posted the final price on chain yet.
           </T>
         ) : null}
       </Card>
@@ -149,8 +154,8 @@ export default function CallScreen() {
         <Divider />
         <Fact k="Market maker" v={short(c.marketMaker)} />
         <Divider />
-        <Pressable onPress={() => void Linking.openURL(explorerAddr(c.address))} accessibilityRole="link">
-          <Fact k="On Solana" v={`${short(c.address)} ↗`} link />
+        <Pressable onPress={() => void Linking.openURL(callUrl(c))} accessibilityRole="link">
+          <Fact k={`On ${CHAIN_NAME[c.chain]}`} v={`${c.chain === 'base' ? callRef(c) : short(c.address)} ↗`} link />
         </Pressable>
       </Card>
       <Gap />

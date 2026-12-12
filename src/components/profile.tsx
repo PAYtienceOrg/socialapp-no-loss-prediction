@@ -1,5 +1,6 @@
 // A caller's profile, shared by the Profile tab (your own) and /caller/<wallet> (anyone's):
 // who they are, their record, and their live and ended calls. Your own also shows your test balance.
+import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
@@ -12,7 +13,8 @@ import { money, qty, short, usd, when } from '@/lib/format';
 import type { Point } from '@/lib/history';
 import { claimTestMoney, faucetWait, refreshBalances, useMe } from '@/lib/me';
 import { caller, handle } from '@/lib/nick';
-import { explorerAddr } from '@/live/config';
+import { addrUrl } from '@/lib/links';
+import { DEPLOY, isEvmAddress } from '@/live/base';
 import { colors, fonts, radius, space } from '@/theme';
 
 type Tab = 'live' | 'ended';
@@ -42,7 +44,7 @@ export function ProfileView({ address, self }: { address: string; self?: boolean
           </Text>
           <Text style={styles.sub} numberOfLines={1}>
             {handle(address)} ·{' '}
-            <Text style={{ color: colors.accent }} onPress={() => void Linking.openURL(explorerAddr(address))} accessibilityRole="link">
+            <Text style={{ color: colors.accent }} onPress={() => void Linking.openURL(addrUrl(isEvmAddress(address) ? 'base' : 'solana', address))} accessibilityRole="link">
               {short(address)} ↗
             </Text>
           </Text>
@@ -182,11 +184,12 @@ function Stat({ big, small, color = colors.text }: { big: string; small: string;
 
 /** Your device wallet's test money, with the faucet button (FOMO's "Deposit"). */
 function Balances() {
-  const { balances } = useMe();
+  const { balances, evmAddress, eth } = useMe();
   const { health } = useFeed();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const usdc = health?.usdc_mint && balances ? (balances.byMint[health.usdc_mint] ?? 0) : 0;
+  const baseUsdc = balances?.byMint[DEPLOY.usdc] ?? 0;
   const coins = (health?.assets ?? []).filter((a) => a.mint && balances && (balances.byMint[a.mint] ?? 0) > 0).map((a) => ({ asset: a.asset, amount: balances?.byMint[a.mint as string] ?? 0 }));
   const wait = faucetWait('USDC');
 
@@ -200,6 +203,12 @@ function Balances() {
       </Row>
       <Line k="USDC" v={usd(usdc)} />
       <Line k="SOL" v={qty(balances?.sol ?? 0)} />
+      {evmAddress ? (
+        <>
+          <Line k="USDC on Base" v={usd(baseUsdc)} />
+          <Line k="ETH on Base (gas)" v={qty(eth)} />
+        </>
+      ) : null}
       {coins.map((c) => (
         <Line key={c.asset} k={c.asset} v={qty(c.amount)} />
       ))}
@@ -228,8 +237,13 @@ function Balances() {
         </T>
       ) : null}
       <T v="tiny" style={{ marginTop: space.sm }}>
-        Solana devnet only. This wallet lives on this device.
+        Solana devnet{evmAddress ? ' and Base Sepolia' : ''} test money only. This wallet lives on this device.
       </T>
+      {evmAddress ? (
+        <T v="tiny" color={colors.accent} onPress={() => router.push(`/caller/${evmAddress}` as Href)} accessibilityRole="link">
+          Your Base calls are under your Base wallet {short(evmAddress)} →
+        </T>
+      ) : null}
     </View>
   );
 }

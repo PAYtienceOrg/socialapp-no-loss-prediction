@@ -1,4 +1,5 @@
-// The public feed: every PAYtience deal on Solana devnet, read straight from chain and shown as a call.
+// The public feed: every PAYtience deal on Solana devnet and on Base Sepolia, read straight from chain
+// and shown as a call.
 //
 // - A Buy Low deal is a ⬇ dip call: the caller locks USDC and buys the coin at the target if it dips there.
 // - A Sell High deal is a ⬆ rise call: the caller locks the coin and sells it at the target if it rises there.
@@ -6,9 +7,13 @@
 //
 // Hit or miss uses the settlement price PAYtience posts on chain. Devnet has none posted yet, so until
 // one is, an ended call is judged by the market price when it ended (CoinGecko), and labelled that way.
+//
+// Base calls (Coinbase tokenized stocks, TSLAc…) come from the PaytienceBase contract. Their coins join the
+// desk's asset list here, priced at Coinbase's NAV, so every screen lists and prices them like the rest.
 import { PublicKey } from '@solana/web3.js';
 
 import { friendly, type DeskAsset, type DeskHealth } from '@/live/api';
+import { BASE_STOCKS, baseCallId, DEPLOY, fetchAllBasePositions, fetchBaseNavs, STOCK_DECIMALS, symbolOfToken, type BasePositionRow } from '@/live/base';
 import { connection, fetchAllPositions, fetchSettlementPrices, type PositionRow } from '@/live/chain';
 import { api } from '@/live/client';
 import { RPC_URL } from '@/live/config';
@@ -18,7 +23,11 @@ import { createStore, loadJson, saveJson } from './store';
 
 export type Dir = 'dip' | 'rise';
 
+export type Chain = 'solana' | 'base';
+
 export type Call = {
+  chain: Chain;
+  /** Solana: the position account. Base: `base-<position id>`. */
   address: string;
   user: string;
   marketMaker: string;
@@ -93,6 +102,7 @@ function toCall(r: PositionRow, byMint: Map<string, DeskAsset>): Call | null {
   const stakeUsd = dir === 'dip' ? stake : stake * target;
   const reward = Number(r.yieldAmount) / 1e6;
   return {
+    chain: 'solana',
     address: r.address,
     user: r.user,
     marketMaker: r.marketMaker,
@@ -112,7 +122,71 @@ function toCall(r: PositionRow, byMint: Map<string, DeskAsset>): Call | null {
   };
 }
 
+function toBaseCall(r: BasePositionRow): Call | null {
+  const asset = symbolOfToken(r.asset);
+  if (!asset) return null;
+  const dir: Dir = r.product === 1 ? 'dip' : 'rise';
+  const target = Number(r.strike) / 1e6;
+  const stake = dir === 'dip' ? Number(r.notional) / 1e6 : Number(r.amount) / 10 ** STOCK_DECIMALS;
+  const stakeUsd = dir === 'dip' ? stake : stake * target;
+  const reward = Number(r.premium) / 1e6;
+  return {
+    chain: 'base',
+    address: baseCallId(r.id),
+    user: r.user,
+    marketMaker: r.maker,
+    asset,
+    assetMint: r.asset,
+    decimals: STOCK_DECIMALS,
+    dir,
+    target,
+    expiryTs: r.expiry,
+    endsAt: r.expiry * 1000,
+    stake,
+    stakeUsd,
+    reward,
+    rewardPct: stakeUsd > 0 ? (reward / stakeUsd) * 100 : 0,
+    settled: r.state === 2,
+    calledAt: r.openedAt * 1000,
+  };
+}
+
+/** The Base stocks as desk assets: priced at Coinbase's NAV, with the vol and dates of the stock they're quoted as. */
+function withBaseAssets(health: DeskHealth | null, navs: Record<string, number>): DeskHealth | null {
+  if (!health) return health;
+  const assets = (health.assets ?? []).filter((a) => a.venue !== 'base');
+  for (const s of BASE_STOCKS) {
+    const t = DEPLOY.stocks[s.symbol];
+    const desk = assets.find((a) => a.asset === s.deskAsset);
+    if (!t || !desk) continue;
+    assets.push({
+      asset: s.symbol,
+      underlying: s.underlying,
+      venue: 'base',
+      synthetic: false,
+      tradable: desk.tradable,
+      fresh: navs[s.symbol] != null,
+      spot: navs[s.symbol] ?? desk.spot,
+      atm_vol: desk.atm_vol,
+      expiries: desk.expiries,
+      mint: t.token,
+      decimals: STOCK_DECIMALS,
+      expiry_time_of_day: desk.expiry_time_of_day,
+    });
+  }
+  return { ...health, assets };
+}
+
 /* ----------------------------------------------------------------- refresh */
+
+// Base is read on its own: if its RPC fails, the last Base calls stay and the Solana feed still loads.
+let baseRows: BasePositionRow[] = [];
+let baseNavs: Record<string, number> = {};
+async function refreshBase() {
+  const [rows, navs] = await Promise.all([fetchAllBasePositions().catch(() => null), fetchBaseNavs().catch(() => null)]);
+  if (rows) baseRows = rows;
+  if (navs && Object.keys(navs).length) baseNavs = { ...baseNavs, ...navs };
+}
 
 let inflight: Promise<void> | null = null;
 
@@ -120,15 +194,19 @@ export function refreshFeed(): Promise<void> {
   inflight ??= (async () => {
     await hydrate();
     try {
-      const [health, rows] = await Promise.all([api.health(8000).catch(() => feed.get().health), fetchAllPositions()]);
+      const [deskHealth, rows] = await Promise.all([api.health(8000).catch(() => feed.get().health), fetchAllPositions(), refreshBase()]);
+      const health = withBaseAssets(deskHealth, baseNavs);
       const byMint = new Map((health?.assets ?? []).filter((a) => a.mint).map((a) => [a.mint as string, a]));
-      const calls = rows.map((r) => toCall(r, byMint)).filter((c): c is Call => c !== null);
+      const calls = [
+        ...rows.map((r) => toCall(r, byMint)),
+        ...baseRows.map(toBaseCall),
+      ].filter((c): c is Call => c !== null);
       // keep calls made on this device that the RPC hasn't returned yet
       const fresh = feed.get().calls.filter((c) => c.calledAt && Date.now() - c.calledAt < 120_000 && !calls.some((x) => x.address === c.address));
       const finals = { ...feed.get().finals };
       for (const c of calls) if (!finals[finalKey(c)] && savedFinals[finalKey(c)]) finals[finalKey(c)] = savedFinals[finalKey(c)];
       feed.set({ status: 'ready', error: null, health, calls: [...fresh, ...calls], finals, updatedAt: Date.now() });
-      void fillCalledAt(calls);
+      void fillCalledAt(calls.filter((c) => c.chain === 'solana'));
       void fillFinals(calls, rows);
     } catch (e) {
       feed.set({ status: feed.get().calls.length ? 'ready' : 'error', error: friendly(e) });
@@ -232,7 +310,12 @@ async function fillFinals(calls: Call[], rows: PositionRow[]) {
     const ended = calls.filter((c) => c.endsAt + SETTLE_AFTER_MS < now);
     if (!ended.length) return;
     const finals = { ...feed.get().finals };
-    // 1. prices posted on chain: the real settlement
+    // 1. prices posted on chain: the real settlement. A settled Base position carries its own.
+    for (const c of ended) {
+      if (c.chain !== 'base') continue;
+      const r = baseRows.find((b) => baseCallId(b.id) === c.address);
+      if (r && r.state === 2 && r.settlePrice > 0n) finals[finalKey(c)] = { price: Number(r.settlePrice) / 1e6, source: 'chain' };
+    }
     try {
       const endedRows = rows.filter((r) => ended.some((c) => c.address === r.address));
       const posted = await fetchSettlementPrices(endedRows);

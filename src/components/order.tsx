@@ -12,11 +12,12 @@ import { Sprout } from '@/components/Sprout';
 import { Button, Card, Gap, Header, Row, Screen, T } from '@/components/ui';
 import { useAgentGate } from '@/lib/agent';
 import { CopyError, sendCopy, type Plan, type Sent, type Step } from '@/lib/copy';
-import { useFeed } from '@/lib/feed';
+import { useFeed, type Chain } from '@/lib/feed';
+import { addrUrl, EXPLORER_NAME, NETWORK_NAME, txUrl } from '@/lib/links';
 import { day, money, pct, qty, usd, when } from '@/lib/format';
-import { claimTestMoney, faucetWait, useMe } from '@/lib/me';
+import { baseFaucetToken, claimTestMoney, faucetWait, useMe } from '@/lib/me';
 import { postOnX, shareCall } from '@/lib/share';
-import { explorerAddr, explorerTx } from '@/live/config';
+import { DEPLOY } from '@/live/base';
 import { colors, fonts, radius, space } from '@/theme';
 
 export const AMOUNTS = [25, 50, 100];
@@ -26,25 +27,34 @@ const STEP_TEXT: Record<Step, string> = {
   verify: 'Checking the market maker on Concordium…',
   sign: 'Signing on this device…',
   cosign: 'Market maker co-signing…',
+  approve: 'Approving on Base…',
+  open: 'Locking it in on Base…',
   confirm: 'Landing on Solana…',
 };
+const stepText = (step: Step, chain: Chain) => (step === 'confirm' && chain === 'base' ? 'Landing on Base…' : STEP_TEXT[step]);
+
+/** Base calls are sent from this device's Base wallet, so it needs a little test ETH for gas. */
+const MIN_GAS_ETH = 0.00002;
 
 export const lockText = (plan: Plan) => (plan.dir === 'dip' ? `${usd(plan.amount)} USDC` : `${qty(plan.amount)} ${plan.asset}`);
 
 /** What this device's wallet holds of what the plan locks, and whether that's enough. */
 export function useFunds(plan: Plan | null) {
   const { health } = useFeed();
-  const { balances } = useMe();
-  const usdcMint = health?.usdc_mint;
+  const { balances, eth } = useMe();
+  const base = plan?.chain === 'base';
+  const usdcMint = base ? DEPLOY.usdc : health?.usdc_mint;
   const have = useMemo(() => {
     if (!plan || !balances) return null;
     if (plan.dir === 'dip') return usdcMint ? (balances.byMint[usdcMint] ?? 0) : 0;
     if (plan.asset === 'SOL') return Math.max(0, balances.sol - 0.01);
     return plan.assetMint ? (balances.byMint[plan.assetMint] ?? 0) : 0;
   }, [plan, balances, usdcMint]);
-  const needToken = plan ? (plan.dir === 'dip' ? 'USDC' : plan.asset) : 'USDC';
-  const short = plan != null && (have == null || have < plan.amount);
-  return { have, needToken, short };
+  // one Base claim brings test USDC, the stock and gas together
+  const needToken = plan ? (base ? baseFaucetToken(plan.asset) : plan.dir === 'dip' ? 'USDC' : plan.asset) : 'USDC';
+  const noGas = base && eth < MIN_GAS_ETH;
+  const short = plan != null && (have == null || have < plan.amount || noGas);
+  return { have, needToken, short, noGas };
 }
 
 /** The big "You get paid $X now" box. */
@@ -105,6 +115,42 @@ export function FundsCard({ plan, have, needToken, otherSide }: { plan: Plan; ha
       </Card>
     );
   }
+  if (plan.chain === 'base') {
+    const enough = have != null && have >= plan.amount;
+    return (
+      <Card color={colors.blueSoft}>
+        <T v="bodyBold">
+          {enough
+            ? 'Your Base wallet needs a little test ETH for gas.'
+            : `You need ${lockText(plan)} of test money on Base. You have ${have == null ? '…' : plan.dir === 'dip' ? usd(have) : `${qty(have)} ${plan.asset}`}.`}
+        </T>
+        <T v="small" style={{ marginTop: 4 }}>
+          One tap brings 10,000 test USDC, about $1,000 of {plan.asset} and test ETH for gas, on Base Sepolia.
+        </T>
+        <Gap h={space.sm} />
+        <Button
+          small
+          kind="sun"
+          title={claiming ? 'Getting test money… (up to a minute)' : 'Get test money on Base'}
+          loading={claiming}
+          disabled={claiming || faucetWait(needToken) > 0}
+          onPress={async () => {
+            setClaiming(true);
+            setMsg(null);
+            try {
+              await claimTestMoney(needToken);
+            } catch (e) {
+              setMsg(e instanceof Error ? e.message : String(e));
+            } finally {
+              setClaiming(false);
+            }
+          }}
+        />
+        {faucetWait(needToken) > 0 ? <T v="tiny">Test money is once an hour per coin. Try a smaller amount.</T> : null}
+        {msg ? <T v="small">{msg}</T> : null}
+      </Card>
+    );
+  }
   return (
     <Card color={colors.blueSoft}>
       <T v="bodyBold">
@@ -144,13 +190,13 @@ export function SendFooter({
   onBusy,
 }: {
   plan: Plan;
-  /** The market maker that will co-sign; omitted means the desk's. */
+  /** The market maker that will co-sign; omitted means the plan's, else the desk's. */
   agentKey?: string | null;
   onSent: (s: Sent) => void;
   onError: (e: { msg: string; detail?: string } | null) => void;
   onBusy?: (busy: boolean) => void;
 }) {
-  const gate = useAgentGate(agentKey);
+  const gate = useAgentGate(agentKey ?? plan.maker);
   const [step, setStepRaw] = useState<Step | null>(null);
   const setStep = (s: Step | null) => {
     setStepRaw(s);
@@ -163,13 +209,13 @@ export function SendFooter({
       {busy ? (
         <Row gap={space.sm} style={{ justifyContent: 'center' }}>
           <ActivityIndicator color={colors.navy} />
-          <T v="bodyBold">{STEP_TEXT[step]}</T>
+          <T v="bodyBold">{stepText(step, plan.chain)}</T>
         </Row>
       ) : null}
       <HoldButton
         key={attempt}
         label={gate.allowed || busy ? `Hold to call it · get ${money(plan.reward)}` : gate.checking ? 'Checking the market maker…' : 'Market maker not verified'}
-        hint={gate.allowed || busy ? 'Signs on this device · devnet test money' : gate.checking ? 'Concordium Agent Registry' : 'Called It only sends calls a verified market maker co-signs'}
+        hint={gate.allowed || busy ? `Signs on this device · ${NETWORK_NAME[plan.chain]} test money` : gate.checking ? 'Concordium Agent Registry' : 'Called It only sends calls a verified market maker co-signs'}
         disabled={busy || !gate.allowed}
         fill={colors.reward}
         onConfirm={async () => {
@@ -238,9 +284,9 @@ export function SentView({ sent }: { sent: Sent }) {
         <T
           v="smallBold"
           color={colors.blue}
-          onPress={() => void Linking.openURL(sent.signature ? explorerTx(sent.signature) : explorerAddr(sent.address))}
+          onPress={() => void Linking.openURL(sent.signature ? txUrl(sent.call.chain, sent.signature) : addrUrl(sent.call.chain, sent.address))}
           accessibilityRole="link">
-          View on Solana Explorer ↗
+          View on {EXPLORER_NAME[sent.call.chain]} ↗
         </T>
       </View>
     </Screen>

@@ -46,7 +46,7 @@ export default function FeedScreen() {
       {status === 'loading' ? (
         <View style={{ alignItems: 'center', paddingVertical: space.xxl, gap: space.sm }}>
           <ActivityIndicator color={colors.text} />
-          <T v="small">Reading calls from Solana…</T>
+          <T v="small">Reading calls from Solana and Base…</T>
         </View>
       ) : status === 'error' && !calls.length ? (
         <Empty title={error ?? 'Can’t reach Solana right now.'} mood="worried" prop="sweat" action="Try again" onAction={() => void refreshFeed()} />

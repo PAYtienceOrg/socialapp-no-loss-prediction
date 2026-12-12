@@ -200,7 +200,7 @@ export default function CoinScreen() {
       {loadingFeed && tab !== 'about' ? (
         <View style={{ alignItems: 'center', paddingVertical: space.xl, gap: space.sm }}>
           <ActivityIndicator color={colors.text} />
-          <T v="small">Reading calls from Solana…</T>
+          <T v="small">Reading calls from Solana and Base…</T>
         </View>
       ) : tab === 'holders' ? (
         holders.length ? (

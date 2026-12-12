@@ -45,7 +45,8 @@
     "react-native-tab-view": "^4.3.5",
     "react-native-view-shot": "6.1.1",
     "react-native-web": "~0.21.4",
-    "react-native-worklets": "0.13.0"
+    "react-native-worklets": "0.13.0",
+    "viem": "^2.58.13"
   },
   "devDependencies": {
     "@concordium/web-sdk": "^12.1.0",

@@ -22,6 +22,15 @@ const COINS: Record<string, { name: string; kind: CoinKind }> = {
   COINon: { name: 'Coinbase', kind: 'stock' },
   MSTRon: { name: 'Strategy', kind: 'stock' },
   HYNIXon: { name: 'SK hynix', kind: 'stock' },
+  // Coinbase tokenized stocks on Base
+  TSLAc: { name: 'Tesla', kind: 'stock' },
+  NVDAc: { name: 'Nvidia', kind: 'stock' },
+  AAPLc: { name: 'Apple', kind: 'stock' },
+  MSFTc: { name: 'Microsoft', kind: 'stock' },
+  AMZNc: { name: 'Amazon', kind: 'stock' },
+  GOOGLc: { name: 'Alphabet', kind: 'stock' },
+  METAc: { name: 'Meta', kind: 'stock' },
+  MSTRc: { name: 'Strategy', kind: 'stock' },
   SPYon: { name: 'S&P 500 fund', kind: 'fund' },
   QQQon: { name: 'Nasdaq-100 fund', kind: 'fund' },
   XAGon: { name: 'Silver', kind: 'metal' },
@@ -44,7 +53,7 @@ export function coinKind(asset: string, desk?: DeskAsset | null): CoinKind {
   return COINS[asset]?.kind ?? (desk?.synthetic && desk.venue === 'prestocks' ? 'private' : desk?.venue === 'alpaca' ? 'stock' : 'crypto');
 }
 
-const VENUE: Record<string, string> = { deribit: 'Deribit', jupiter: 'Jupiter', alpaca: 'Alpaca', prestocks: 'a pricing model' };
+const VENUE: Record<string, string> = { deribit: 'Deribit', jupiter: 'Jupiter', alpaca: 'Alpaca', prestocks: 'a pricing model', base: 'Coinbase’s NAV feed on Base' };
 
 /** A short paragraph for the About tab: what the coin is and where its price comes from. */
 export function coinAbout(asset: string, desk?: DeskAsset | null): string {
@@ -55,6 +64,8 @@ export function coinAbout(asset: string, desk?: DeskAsset | null): string {
     case 'crypto':
       return `${name} (${asset}) is a crypto token that trades all day, every day.${venue ? ` PAYtience takes its price from ${venue}.` : ''}`;
     case 'stock':
+      if (desk?.venue === 'base')
+        return `${asset} is Coinbase’s token for one ${name} share (${under}), on Base. Its price is Coinbase’s NAV from a Chainlink feed, so it moves with the stock market. Calls on it settle on Base. Not available in the United States.`;
       return `${asset} is a token that follows one ${name} share (${under}). Its price moves with the stock market, so it changes most while US markets are open.`;
     case 'fund':
       return `${asset} is a token that follows the ${under} fund, which holds the companies in the ${name.replace(' fund', '')}. Its price moves while US markets are open.`;

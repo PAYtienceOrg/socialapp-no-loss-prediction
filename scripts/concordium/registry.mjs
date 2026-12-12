@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * Register Called It's market maker agent on Concordium and link its Solana key.
+ * Register Called It's market maker agents on Concordium and link their keys: the Solana key that
+ * co-signs Solana calls, and (CHAIN=base) the EVM key that signs Base quotes. Each key gets its own
+ * agent NFT under the same Concordium account, since an agent points at one external key.
  *
  * The hosted Agent Registry MCP server builds each sign-ready payload (it holds no keys); this script
  * signs it with your Concordium testnet account and sends it to a Concordium node.
@@ -13,16 +15,23 @@
  *   node scripts/concordium/registry.mjs set-uri           # pin the card's URL + SHA-256 on chain
  *   node scripts/concordium/registry.mjs anchor <solana tx signature>...   # accountability log (RegisterData)
  *
+ * Base (the market maker's EVM key on Base Sepolia), the same steps with CHAIN=base:
+ *   CHAIN=base node scripts/concordium/registry.mjs register | card | set-uri | set-reference | status
+ *   CHAIN=base node scripts/concordium/registry.mjs link-base    # prove the EVM key belongs to your account (CIS-8)
+ *
  * Keys (never committed; `.secrets/` is git-ignored):
  *   CCD_WALLET_FILE  Concordium wallet export (browser wallet: Settings → Export private key)
  *                    default .secrets/concordium-wallet.export
  *   SOLANA_KEYPAIR   the market maker's Solana keypair (solana-keygen JSON, 64 numbers)
  *                    default .secrets/agent-solana.json
+ *   BASE_KEY_FILE    the Base market maker's private key (hex, the quote signer's OPERATOR_KEY)
+ *                    default .secrets/agent-base.key; only link-base needs it
  * Options:
  *   CCD_NETWORK      testnet (default) | mainnet
  *   AGENT_URI        where the card is served, default the card in this repo on GitHub (raw.githubusercontent.com)
  *   AGENT_TOKEN_ID   the agent's token id; default: the newest agent your account owns
  *   SOLANA_NAMESPACE CAIP-2 id of the Solana cluster, default Solana devnet
+ *   CHAIN            solana (default) | base
  */
 import { createHash, createPrivateKey, createPublicKey, sign as edSign } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -45,14 +54,20 @@ import {
 } from '@concordium/web-sdk';
 import { ConcordiumGRPCNodeClient, credentials } from '@concordium/web-sdk/nodejs';
 import bs58 from 'bs58';
+import { privateKeyToAccount, publicKeyToAddress } from 'viem/accounts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
+const CHAIN = process.env.CHAIN === 'base' ? 'base' : 'solana';
 const NETWORK = process.env.CCD_NETWORK === 'mainnet' ? 'mainnet' : 'testnet';
 const NODE = NETWORK === 'mainnet' ? 'grpc.mainnet.concordium.software' : 'grpc.testnet.concordium.com';
 const MCP_URL = process.env.CCD_REGISTRY_URL || 'https://agent-registry-mcp.concordium.com/mcp';
 // Served from the public repo; the SHA-256 pinned on chain makes the content tamper-evident.
-const AGENT_URI = process.env.AGENT_URI || 'https://raw.githubusercontent.com/PAYtienceOrg/socialapp-no-loss-prediction/concordium-trusted-agent/public/agent-card.json';
-const CARD_PATH = resolve(ROOT, 'public/agent-card.json');
+const CARD_FILE = CHAIN === 'base' ? 'agent-card-base.json' : 'agent-card.json';
+const AGENT_URI = process.env.AGENT_URI || `https://raw.githubusercontent.com/PAYtienceOrg/socialapp-no-loss-prediction/concordium-trusted-agent/public/${CARD_FILE}`;
+const CARD_PATH = resolve(ROOT, 'public', CARD_FILE);
+// Base Sepolia, where the PaytienceBase contract and its quote signer live. Must match BASE_NAMESPACE in src/live/base.ts.
+const BASE_DEPLOYMENT = JSON.parse(readFileSync(resolve(ROOT, 'src/data/base-sepolia.json'), 'utf8'));
+const BASE_NAMESPACE = process.env.BASE_NAMESPACE || `eip155:${BASE_DEPLOYMENT.chainId}`;
 // Solana devnet's CAIP-2 id. Must match SOLANA_NAMESPACE in src/live/concordium.ts.
 const SOLANA_NAMESPACE = process.env.SOLANA_NAMESPACE || 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
 const EXPLORER = `https://ccdexplorer.io/${NETWORK}`;
@@ -116,6 +131,39 @@ async function solanaPublic() {
 
 const solanaExternalKey = (sol) => ({ namespace: SOLANA_NAMESPACE, key_type: 'ed25519', public_key_hex: sol.hex });
 
+/**
+ * The Base market maker's key. With the private key file it can sign (link-base); otherwise the public key
+ * comes from the deployment file, checked against the operator address there.
+ */
+function baseKey({ needSecret = false } = {}) {
+  const file = resolve(ROOT, process.env.BASE_KEY_FILE || '.secrets/agent-base.key');
+  if (existsSync(file)) {
+    const raw = readFileSync(file, 'utf8').trim();
+    const hex = raw.startsWith('0x') ? raw : `0x${raw}`;
+    if (!/^0x[0-9a-fA-F]{64}$/.test(hex)) fail(`${file} must hold a 32-byte hex private key.`);
+    const account = privateKeyToAccount(hex);
+    if (account.address.toLowerCase() !== BASE_DEPLOYMENT.operator.toLowerCase())
+      fail(`That key is for ${account.address}, but the Base quote signer is ${BASE_DEPLOYMENT.operator} (src/data/base-sepolia.json).`);
+    return { address: account.address, publicKey: account.publicKey, account };
+  }
+  if (needSecret) fail(`link-base needs the Base market maker's private key in ${file} (the quote signer's OPERATOR_KEY).`);
+  const publicKey = BASE_DEPLOYMENT.operatorPublicKey;
+  if (publicKeyToAddress(publicKey).toLowerCase() !== BASE_DEPLOYMENT.operator.toLowerCase()) fail('operatorPublicKey in src/data/base-sepolia.json does not match operator.');
+  return { address: BASE_DEPLOYMENT.operator, publicKey, account: null };
+}
+/** 65-byte uncompressed secp256k1 (04…), as CIS-8 stores it. Must match baseKey() in src/live/concordium.ts. */
+const baseExternalKey = (b) => ({ namespace: BASE_NAMESPACE, key_type: 'secp256k1-uncompressed', public_key_hex: b.publicKey.replace(/^0x/, '').toLowerCase() });
+
+/** This run's chain: its external key, and how to name it. */
+async function chainKey() {
+  if (CHAIN === 'base') {
+    const b = baseKey();
+    return { label: 'Base', display: b.address, key: baseExternalKey(b), canSign: !!b.account };
+  }
+  const sol = await solanaPublic();
+  return { label: 'Solana', display: sol.base58, key: solanaExternalKey(sol), canSign: !!sol.sign };
+}
+
 /* ----------------------------------------------------------------- MCP */
 
 let rpcId = 0;
@@ -165,12 +213,63 @@ function sendBuilt(grpc, wallet, built) {
   });
 }
 
+const agentByKey = (key) => mcp('agent_by_external_reference', { external_reference: { contract_address: CIS8(), kind: 'Cis8', key } });
+
+/**
+ * This chain's agent: AGENT_TOKEN_ID, else the agent that already points at this chain's key, else the
+ * newest active agent the account owns that doesn't point at the other chain's key.
+ */
 async function agentTokenId(owner) {
   if (process.env.AGENT_TOKEN_ID) return process.env.AGENT_TOKEN_ID;
+  const own = await agentByKey((await chainKey()).key);
+  if (own) return String(own.token_id);
+  const other = CHAIN === 'base' ? await agentByKey(solanaExternalKey(await solanaPublic())) : await agentByKey(baseExternalKey(baseKey()));
   const r = await mcp('agents_by_owner', { owner_account: owner });
-  const agents = (r?.agents ?? r ?? []).filter((a) => a.status === 'Active');
-  if (!agents.length) fail(`No active agent owned by ${owner} yet. Run \`register\` first (the indexer can take a minute), or set AGENT_TOKEN_ID.`);
+  const agents = (r?.agents ?? r ?? []).filter((a) => a.status === 'Active' && String(a.token_id) !== String(other?.token_id));
+  if (!agents.length) fail(`No free active agent owned by ${owner} yet. Run \`register\` first (the indexer can take a minute), or set AGENT_TOKEN_ID.`);
   return String(agents.map((a) => Number(a.token_id)).sort((a, b) => b - a)[0]);
+}
+
+/* --------------------------------------------------------------- cards */
+
+async function solanaCard(wallet, tokenId) {
+  const sol = await solanaPublic();
+  return {
+    name: 'Called It market maker',
+    description:
+      'The PAYtience market maker behind Called It, a social prediction app on Solana. It quotes every dip and rise call, pays the upfront USDC reward, pays the fees, and co-signs and broadcasts each call on Solana. Its Solana key is linked to its accountable owner on Concordium.',
+    agent_uri: AGENT_URI,
+    owner_account: wallet.sender.address,
+    token_id: tokenId,
+    version: '1.0.0',
+    provider: { organization: 'Called It', url: 'https://calledit-app.pages.dev' },
+    skills: [
+      { id: 'quote', name: 'Quote a call', description: 'Firm quotes (RFQ) for dip and rise calls, with the upfront USDC reward.', tags: ['solana', 'options', 'rfq'] },
+      { id: 'cosign', name: 'Co-sign and broadcast', description: 'Pays fees and rent, co-signs open_position and broadcasts it on Solana.', tags: ['solana', 'sponsored-fees'] },
+    ],
+    external_reference: { kind: 'Cis8', namespace: SOLANA_NAMESPACE, identifier: sol.base58 },
+    services: { quotes: 'https://api.paytience.app/board', health: 'https://api.paytience.app/health' },
+  };
+}
+
+function baseCard(wallet, tokenId) {
+  const b = baseKey();
+  return {
+    name: 'Called It market maker on Base',
+    description:
+      'The PAYtience market maker for Called It calls on Base: Coinbase tokenized stocks (TSLAc, NVDAc and more) on Base Sepolia. It signs an EIP-712 quote for every dip and rise call, and the PaytienceBase contract only opens a quote this key signed, paying the upfront USDC reward from it in the same transaction. Its Base key is linked to its accountable owner on Concordium.',
+    agent_uri: AGENT_URI,
+    owner_account: wallet.sender.address,
+    token_id: tokenId,
+    version: '1.0.0',
+    provider: { organization: 'Called It', url: 'https://calledit-app.pages.dev' },
+    skills: [
+      { id: 'quote', name: 'Quote a call on Base', description: 'Signed EIP-712 quotes for dip and rise calls on Coinbase tokenized stocks, with the upfront USDC reward.', tags: ['base', 'options', 'eip-712', 'rwa'] },
+      { id: 'back', name: 'Back the call', description: 'Locks the other side of each call in the PaytienceBase contract and pays the reward upfront.', tags: ['base', 'tokenized-stocks'] },
+    ],
+    external_reference: { kind: 'Cis8', namespace: BASE_NAMESPACE, identifier: b.address },
+    services: { quotes: 'https://app.paytience.app/api/base/quote', contract: `https://sepolia.basescan.org/address/${BASE_DEPLOYMENT.paytience}` },
+  };
 }
 
 /* ------------------------------------------------------------ commands */
@@ -187,17 +286,17 @@ const commands = {
     } catch {
       /* no wallet yet */
     }
-    const sol = await solanaPublic();
+    const ck = await chainKey();
     {
-      console.log(`Solana    ${sol.base58}${sol.sign ? '' : '  (public key only: link-solana needs the keypair)'}`);
-      const reg = await mcp('owner_of_key', { external_key: solanaExternalKey(sol) });
+      console.log(`${ck.label.padEnd(9)} ${ck.display}${ck.canSign ? '' : `  (public key only: link-${CHAIN} needs the private key)`}`);
+      const reg = await mcp('owner_of_key', { external_key: ck.key });
       console.log(`CIS-8     ${reg ? `linked to ${reg.owner} (${reg.status})` : 'not linked'}`);
-      const agent = await mcp('agent_by_external_reference', { external_reference: { contract_address: CIS8(), kind: 'Cis8', key: solanaExternalKey(sol) } });
+      const agent = await agentByKey(ck.key);
       if (agent) {
         console.log(`Agent     #${agent.token_id} ${agent.token_address} (${agent.status})  ${agent.agent_uri ?? 'no card'}`);
         const badge = await mcp('check_badge', { id: agent.token_address });
         console.log(`Badge     ${badge?.badge_valid ? 'valid ✓' : 'not valid'}${badge?.issues?.length ? `  issues: ${JSON.stringify(badge.issues)}` : ''}`);
-      } else console.log('Agent     no agent points at this Solana key yet');
+      } else console.log(`Agent     no agent points at this ${ck.label} key yet`);
     }
   },
 
@@ -205,7 +304,36 @@ const commands = {
     const wallet = concordiumWallet();
     const built = await mcp('build_register', { sender: wallet.sender.address });
     await sendBuilt(client(), wallet, built);
-    console.log('\nNext: link-solana, then set-reference. (Your token id shows up in `status` once indexed.)');
+    console.log(`\nNext: card, set-uri, link-${CHAIN}, then set-reference${CHAIN === 'base' ? ' (all with CHAIN=base)' : ''}. Your token id shows up once indexed.`);
+  },
+
+  async 'link-base'() {
+    if (CHAIN !== 'base') fail('Run it as CHAIN=base … link-base.');
+    const wallet = concordiumWallet();
+    const b = baseKey({ needSecret: true });
+    const key = baseExternalKey(b);
+    const existing = await mcp('owner_of_key', { external_key: key });
+    if (existing?.status === 'Active') {
+      console.log(`Already linked to ${existing.owner}.`);
+      return;
+    }
+    const canon = await mcp('build_cis8_canonical_bytes', {
+      concordium_account: wallet.sender.address,
+      external_namespace: BASE_NAMESPACE,
+      external_key_namespace: BASE_NAMESPACE,
+      external_key_type: key.key_type,
+      external_public_key_hex: key.public_key_hex,
+      proof_scheme: 'ethereum-personal-sign',
+    });
+    // ethereum-personal-sign: EIP-191 over the raw canonical bytes, 65-byte r || s || v
+    const signature = (await b.account.signMessage({ message: { raw: `0x${canon.bytes_hex}` } })).replace(/^0x/, '');
+    const built = await mcp('build_cis8_register', {
+      external_key: key,
+      proof: { scheme: 'ethereum-personal-sign', signature_hex: signature },
+      metadata: [{ key: 'role', value: 'Called It market maker on Base (signs every Base quote)' }],
+      sender: wallet.sender.address,
+    });
+    await sendBuilt(client(), wallet, built);
   },
 
   async 'link-solana'() {
@@ -238,11 +366,11 @@ const commands = {
 
   async 'set-reference'() {
     const wallet = concordiumWallet();
-    const sol = await solanaPublic();
+    const { key } = await chainKey();
     const tokenId = await agentTokenId(wallet.sender.address);
     const built = await mcp('build_set_external_reference', {
       token_id: tokenId,
-      external_reference: { contract_address: CIS8(), kind: 'Cis8', key: solanaExternalKey(sol) },
+      external_reference: { contract_address: CIS8(), kind: 'Cis8', key },
       sender: wallet.sender.address,
     });
     await sendBuilt(client(), wallet, built);
@@ -250,31 +378,14 @@ const commands = {
 
   async card() {
     const wallet = concordiumWallet();
-    const sol = await solanaPublic();
     const tokenId = await agentTokenId(wallet.sender.address);
-    const r = await mcp('build_agent_card', {
-      name: 'Called It market maker',
-      description:
-        'The PAYtience market maker behind Called It, a social prediction app on Solana. It quotes every dip and rise call, pays the upfront USDC reward, pays the fees, and co-signs and broadcasts each call on Solana. Its Solana key is linked to its accountable owner on Concordium.',
-      agent_uri: AGENT_URI,
-      owner_account: wallet.sender.address,
-      token_id: tokenId,
-      version: '1.0.0',
-      provider: { organization: 'Called It', url: 'https://calledit-app.pages.dev' },
-      skills: [
-        { id: 'quote', name: 'Quote a call', description: 'Firm quotes (RFQ) for dip and rise calls, with the upfront USDC reward.', tags: ['solana', 'options', 'rfq'] },
-        { id: 'cosign', name: 'Co-sign and broadcast', description: 'Pays fees and rent, co-signs open_position and broadcasts it on Solana.', tags: ['solana', 'sponsored-fees'] },
-      ],
-      external_reference: { kind: 'Cis8', namespace: SOLANA_NAMESPACE, identifier: sol.base58 },
-      services: { quotes: 'https://api.paytience.app/board', health: 'https://api.paytience.app/health' },
-    });
+    const r = await mcp('build_agent_card', CHAIN === 'base' ? baseCard(wallet, tokenId) : await solanaCard(wallet, tokenId));
     const json = typeof r.agent_card_json === 'string' ? r.agent_card_json : JSON.stringify(r.agent_card_json, null, 2);
     writeFileSync(CARD_PATH, json);
     const sha = createHash('sha256').update(readFileSync(CARD_PATH)).digest('hex');
-    console.log(`Wrote public/agent-card.json  sha256 ${sha}${r.metadata_hash_hex && r.metadata_hash_hex !== sha ? `  (registry says ${r.metadata_hash_hex})` : ''}`);
-    console.log(`Badge ${r.token_address}\nNext: deploy the web app so the card is live at ${AGENT_URI}, then run set-uri.`);
+    console.log(`Wrote public/${CARD_FILE}  sha256 ${sha}${r.metadata_hash_hex && r.metadata_hash_hex !== sha ? `  (registry says ${r.metadata_hash_hex})` : ''}`);
+    console.log(`Badge ${r.token_address}\nNext: commit and push the card so it is live at ${AGENT_URI}, then run set-uri.`);
   },
-
   async 'set-uri'() {
     const wallet = concordiumWallet();
     const tokenId = await agentTokenId(wallet.sender.address);
@@ -289,11 +400,11 @@ const commands = {
 
   /** Accountability log: one RegisterData per Solana call, so each trade has a record on Concordium. */
   async anchor(...sigs) {
-    if (!sigs.length) fail('Usage: anchor <solana tx signature> [more…]');
+    if (!sigs.length) fail('Usage: anchor <solana tx signature> [more…]  (CHAIN=base: Base transaction hashes)');
     const wallet = concordiumWallet();
     const grpc = client();
     for (const sig of sigs) {
-      const data = Buffer.from(`calledit:v1:solana-devnet:${sig}`, 'utf8');
+      const data = Buffer.from(`calledit:v1:${CHAIN === 'base' ? 'base-sepolia' : 'solana-devnet'}:${sig}`, 'utf8');
       if (data.length > 256) fail('RegisterData is limited to 256 bytes.');
       console.log(`anchor ${sig}`);
       await send(grpc, wallet, AccountTransactionType.RegisterData, { data: new DataBlob(data.buffer.slice(data.byteOffset, data.byteOffset + data.length)) });

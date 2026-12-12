@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { T, tap } from '@/components/ui';
-import { LOGOS } from '@/data/logos';
+import { BASE_MARK, LOGOS } from '@/data/logos';
+import { isBaseAsset } from '@/live/base';
 import { statusOf, verb, type Call, type CallerStats, type Dir, type Final, type Status } from '@/lib/feed';
 import { ago, day, money, pct, timeLeft, usd } from '@/lib/format';
 import { caller, handle } from '@/lib/nick';
@@ -50,13 +51,23 @@ export function CallerName({ address, you, v = 'bodyBold' }: { address: string; 
 
 export function AssetLogo({ asset, size = 36 }: { asset: string; size?: number }) {
   const src = LOGOS[asset];
+  const mark = Math.max(9, Math.round(size * 0.42));
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      {src ? (
-        <Image source={src} style={{ width: size, height: size }} contentFit="cover" />
-      ) : (
-        <Text style={{ fontFamily: fonts.display, fontSize: size * 0.42, color: colors.onLight }}>{asset.slice(0, 1)}</Text>
-      )}
+    <View style={{ width: size, height: size }}>
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        {src ? (
+          <Image source={src} style={{ width: size, height: size }} contentFit="cover" />
+        ) : (
+          <Text style={{ fontFamily: fonts.display, fontSize: size * 0.42, color: colors.onLight }}>{asset.slice(0, 1)}</Text>
+        )}
+      </View>
+      {isBaseAsset(asset) ? (
+        <Image
+          source={BASE_MARK}
+          accessibilityLabel="on Base"
+          style={{ position: 'absolute', right: -mark * 0.2, bottom: -mark * 0.2, width: mark, height: mark, borderRadius: mark / 2, borderWidth: 1.5, borderColor: colors.white }}
+        />
+      ) : null}
     </View>
   );
 }

@@ -44,7 +44,7 @@ export default function SearchScreen() {
     : [];
 
   return (
-    <Screen tabs>
+    <Screen tabs contentStyle={{ flexGrow: 1 }}>
       <TopBar title="Search" />
       <View style={styles.box}>
         <Icon name="search" size={18} color={colors.textDim} />
@@ -67,9 +67,9 @@ export default function SearchScreen() {
       </View>
 
       {!query ? (
-        <Empty title="Find a coin or a caller" body="Try SOL, Tesla, or a name like Witty Duck." mood="happy" />
+        <Empty title="Find a coin or a caller" body="Try SOL, Tesla, or a name like Witty Duck." mood="happy" fill />
       ) : !coins.length && !callers.length ? (
-        <Empty title={`Nothing matches “${q.trim()}”`} body="Try a coin like SOL, or a caller’s name." mood="thinking" />
+        <Empty title={`Nothing matches “${q.trim()}”`} body="Try a coin like SOL, or a caller’s name." mood="thinking" fill />
       ) : (
         <>
           {coins.length ? (

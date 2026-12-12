@@ -9,6 +9,11 @@
  *
  *   Solana key ──CIS-8──▶ Concordium account ──CIS-8004──▶ agent NFT + Agent Card ──▶ badge check
  *
+ * On Base the market maker is an EVM key (the quote signer on Base Sepolia), linked the same way with an
+ * `ethereum-personal-sign` proof to a second agent under the same Concordium owner. A Base quote or
+ * position only names the maker's address, so the app checks the public key that signed the quote (or the
+ * deployment's known key for that address), never an address alone.
+ *
  * Every Concordium account is opened from an identity checked by an identity provider, so an Active
  * agent with a valid badge means a verified human is accountable for the key that co-signs the trade,
  * while zero-knowledge proofs keep that person's details private.
@@ -17,6 +22,8 @@
  */
 import { PublicKey } from '@solana/web3.js';
 import { Buffer } from 'buffer';
+
+import { BASE_NAMESPACE, isEvmAddress, makerPublicKey } from './base';
 
 export type CcdNetwork = 'testnet' | 'mainnet';
 
@@ -56,7 +63,7 @@ export const badgeCheckUrl = (tokenAddress: string) => `${REGISTRY_URL}/v1/check
 
 /* ----------------------------------------------------------------- wire types */
 
-type ExternalKey = { namespace: string; key_type: string; public_key_hex: string };
+export type ExternalKey = { namespace: string; key_type: string; public_key_hex: string };
 
 /** CIS-8 registration: which Concordium account proved control of an external key. */
 export type KeyRegistration = {
@@ -138,14 +145,39 @@ export const solanaKey = (pubkey: string): ExternalKey => ({
   public_key_hex: Buffer.from(new PublicKey(pubkey).toBytes()).toString('hex'),
 });
 
-/** CIS-8: the Concordium account that proved it controls this Solana key, or null. */
-export const ownerOfSolanaKey = (pubkey: string) => mcp<KeyRegistration>('owner_of_key', { external_key: solanaKey(pubkey) });
+/**
+ * A Base maker's key as CIS-8 stores it: the 65-byte uncompressed secp256k1 key (04…), hex without 0x.
+ * Must match what `scripts/concordium/registry.mjs link-base` registered.
+ */
+export const baseKey = (publicKey: string): ExternalKey => ({
+  namespace: BASE_NAMESPACE,
+  key_type: 'secp256k1-uncompressed',
+  public_key_hex: publicKey.replace(/^0x/, '').toLowerCase(),
+});
 
-/** CIS-8004: the agent whose external reference is this Solana key, or null. */
-export const agentBySolanaKey = (pubkey: string) =>
+export type AgentChain = 'solana' | 'base';
+export const chainOfAgent = (id: string): AgentChain => (isEvmAddress(id) ? 'base' : 'solana');
+
+/** The CIS-8 key for a market maker id (a Solana key, or a Base address whose public key is known); null if unknown. */
+function externalKeyOf(id: string): ExternalKey | null {
+  if (isEvmAddress(id)) {
+    const pub = makerPublicKey(id);
+    return pub ? baseKey(pub) : null;
+  }
+  return solanaKey(id);
+}
+
+/** CIS-8: the Concordium account that proved it controls this key, or null. */
+const ownerOfKey = (key: ExternalKey) => mcp<KeyRegistration>('owner_of_key', { external_key: key });
+
+/** CIS-8004: the agent whose external reference is this key, or null. */
+const agentByKey = (key: ExternalKey) =>
   mcp<AgentRecord>('agent_by_external_reference', {
-    external_reference: { contract_address: CIS8[CCD_NETWORK], kind: 'Cis8', key: solanaKey(pubkey) },
+    external_reference: { contract_address: CIS8[CCD_NETWORK], kind: 'Cis8', key },
   });
+
+export const ownerOfSolanaKey = (pubkey: string) => ownerOfKey(solanaKey(pubkey));
+export const agentBySolanaKey = (pubkey: string) => agentByKey(solanaKey(pubkey));
 
 export const checkBadge = (tokenAddress: string) => getJson<BadgeCheck>(badgeCheckUrl(tokenAddress));
 
@@ -161,26 +193,30 @@ export async function fetchAgentCard(uri: string): Promise<AgentCard | null> {
 
 export type TrustCheck = { key: string; label: string; ok: boolean };
 
+/** `agentId`: the market maker as the app knows it, a Solana key or a Base address. */
 export type AgentTrust =
-  | { state: 'verified' | 'invalid'; solanaKey: string; agent: AgentRecord; key: KeyRegistration; badge: BadgeCheck; card: AgentCard | null; checks: TrustCheck[] }
-  | { state: 'unregistered'; solanaKey: string; key: KeyRegistration | null };
+  | { state: 'verified' | 'invalid'; chain: AgentChain; agentId: string; agent: AgentRecord; key: KeyRegistration; badge: BadgeCheck; card: AgentCard | null; checks: TrustCheck[] }
+  | { state: 'unregistered'; chain: AgentChain; agentId: string; key: KeyRegistration | null };
 
 /**
- * The full chain of trust for one Solana key: CIS-8 binding, CIS-8004 agent, and badge check.
+ * The full chain of trust for one market maker: CIS-8 binding, CIS-8004 agent, and badge check.
  * `verified` only when every link holds and they all name the same Concordium account.
  */
-export async function verifySolanaAgent(pubkey: string): Promise<AgentTrust> {
-  const [key, agent] = await Promise.all([ownerOfSolanaKey(pubkey), agentBySolanaKey(pubkey)]);
-  if (!agent || !key) return { state: 'unregistered', solanaKey: pubkey, key };
+export async function verifyAgent(agentId: string): Promise<AgentTrust> {
+  const chain = chainOfAgent(agentId);
+  const ext = externalKeyOf(agentId);
+  if (!ext) return { state: 'unregistered', chain, agentId, key: null };
+  const [key, agent] = await Promise.all([ownerOfKey(ext), agentByKey(ext)]);
+  if (!agent || !key) return { state: 'unregistered', chain, agentId, key };
 
   const [badge, card] = await Promise.all([checkBadge(agent.token_address), agent.agent_uri ? fetchAgentCard(agent.agent_uri) : Promise.resolve(null)]);
   const owner = agent.owner_account;
   const checks: TrustCheck[] = [
-    { key: 'key', label: 'Solana key proven by a Concordium account (CIS-8)', ok: key.status === 'Active' },
+    { key: 'key', label: `${chain === 'base' ? 'Base' : 'Solana'} key proven by a Concordium account (CIS-8)`, ok: key.status === 'Active' },
     { key: 'agent', label: 'Agent registered and active (CIS-8004)', ok: agent.status === 'Active' },
     { key: 'owner', label: 'Same owner on the key, the agent and the badge', ok: key.owner === owner && badge.on_chain?.owner_account === owner },
     { key: 'card', label: 'Agent Card matches the hash pinned on chain', ok: !!badge.checks?.hash_matches_on_chain },
     { key: 'badge', label: 'Verified by Concordium badge is valid', ok: badge.badge_valid },
   ];
-  return { state: checks.every((c) => c.ok) ? 'verified' : 'invalid', solanaKey: pubkey, agent, key, badge, card, checks };
+  return { state: checks.every((c) => c.ok) ? 'verified' : 'invalid', chain, agentId, agent, key, badge, card, checks };
 }

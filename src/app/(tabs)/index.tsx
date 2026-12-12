@@ -9,12 +9,13 @@ import { Button, Chip, Empty, Screen, SectionHead, T, TopBar } from '@/component
 import { COIN_GROUPS, inGroup, type CoinGroup } from '@/data/coins';
 import { crowd, refreshFeed, spotOf, useFeed } from '@/lib/feed';
 import { money } from '@/lib/format';
-import { claimTestMoney, faucetWait, useMe } from '@/lib/me';
+import { claimTestMoney, faucetWait, isMine, useMe } from '@/lib/me';
 import { colors, fonts, radius, space } from '@/theme';
 
 export default function HomeScreen() {
   const { status, error, health, calls } = useFeed();
-  const { address, balances } = useMe();
+  const me = useMe();
+  const { address, balances } = me;
   const now = useNow(15_000);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export default function HomeScreen() {
 
   const usdc = health?.usdc_mint && balances ? (balances.byMint[health.usdc_mint] ?? 0) : 0;
   const [whole, cents] = usdc.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split('.');
-  const myPaid = useMemo(() => calls.filter((c) => c.user === address).reduce((s, c) => s + c.reward, 0), [calls, address]);
+  const myPaid = useMemo(() => calls.filter((c) => isMine(c.user, me)).reduce((s, c) => s + c.reward, 0), [calls, me]);
   const live = useMemo(() => calls.filter((c) => c.endsAt > now), [calls, now]);
   const top = useMemo(() => [...live].sort((a, b) => b.reward - a.reward).slice(0, 8), [live]);
   const coins = useMemo(() => {
@@ -101,7 +102,7 @@ export default function HomeScreen() {
       {status === 'loading' ? (
         <View style={{ alignItems: 'center', paddingVertical: space.xxl, gap: space.sm }}>
           <ActivityIndicator color={colors.text} />
-          <T v="small">Reading calls from Solana…</T>
+          <T v="small">Reading calls from Solana and Base…</T>
         </View>
       ) : status === 'error' && !calls.length ? (
         <Empty title={error ?? 'Can’t reach Solana right now.'} mood="worried" prop="sweat" action="Try again" onAction={() => void refreshFeed()} />
@@ -128,7 +129,7 @@ export default function HomeScreen() {
           </View>
 
           <T v="tiny" center style={{ marginTop: space.lg }}>
-            {money(paidAll)} paid upfront · {live.length} live calls · {callers} callers · all on Solana devnet
+            {money(paidAll)} paid upfront · {live.length} live calls · {callers} callers · on Solana devnet and Base Sepolia
           </T>
         </>
       )}

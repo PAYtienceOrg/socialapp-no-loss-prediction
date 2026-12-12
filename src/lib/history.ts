@@ -29,6 +29,15 @@ export const KNOWN_COINGECKO_IDS: Record<string, string> = {
   SPYon: 'spdr-s-p-500-etf-ondo-tokenized-etf',
   QQQon: 'invesco-qqq-etf-ondo-tokenized-etf',
   HYNIXon: 'sk-hynix-ondo-tokenized',
+  // Coinbase tokenized stocks on Base: charted with the same stock's Ondo token, which follows it
+  TSLAc: 'tesla-ondo-tokenized-stock',
+  NVDAc: 'nvidia-ondo-tokenized-stock',
+  AAPLc: 'apple-ondo-tokenized-stock',
+  MSFTc: 'microsoft-ondo-tokenized-stock',
+  AMZNc: 'amazon-ondo-tokenized-stock',
+  GOOGLc: 'alphabet-class-a-ondo-tokenized-stock',
+  METAc: 'meta-platforms-ondo-tokenized-stock',
+  MSTRc: 'microstrategy-ondo-tokenized-stock',
 };
 // Private companies: PAYtience prices them from a model, so we never use these tokens' prices,
 // only their logos (PreStocks tokenized pre-IPO shares on Solana, listed on CoinGecko).

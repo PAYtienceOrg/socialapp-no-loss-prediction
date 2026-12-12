@@ -21,6 +21,15 @@ export const LOGOS: Record<string, number> = {
   QQQon: require('@/assets/icons/qqqon.png'),
   HYNIXon: require('@/assets/icons/hynixon.png'),
   XAGon: require('@/assets/icons/xagon.svg'),
+  // Coinbase tokenized stocks on Base share their stock's logo
+  TSLAc: require('@/assets/icons/tslaon.png'),
+  NVDAc: require('@/assets/icons/nvdaon.png'),
+  AAPLc: require('@/assets/icons/aaplon.png'),
+  MSFTc: require('@/assets/icons/msfton.png'),
+  AMZNc: require('@/assets/icons/amznon.png'),
+  GOOGLc: require('@/assets/icons/googlon.png'),
+  METAc: require('@/assets/icons/metaon.png'),
+  MSTRc: require('@/assets/icons/mstron.png'),
   USDC: require('@/assets/icons/usdc.svg'),
   PAXG: require('@/assets/icons/paxg.png'),
   ANTHROPIC: require('@/assets/icons/anthropic.png'),
@@ -32,3 +41,6 @@ export const LOGOS: Record<string, number> = {
   KALSHI: require('@/assets/icons/kalshi.png'),
   POLYMARKET: require('@/assets/icons/polymarket.png'),
 };
+
+/** The small chain mark shown on a Base coin's logo. */
+export const BASE_MARK: number = require('@/assets/icons/base.svg');

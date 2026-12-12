@@ -230,6 +230,14 @@ export function friendly(e: unknown): string {
   if (m.includes('reference price moved')) return 'The price moved while you were approving. Here’s an updated offer.';
   if (m.includes('dry run')) return 'Preview mode: partners are showing prices but not taking deals right now.';
   if (m.includes('is not connected')) return 'That partner just stepped away. Getting you a new offer.';
+  // Base: the quote signer, the faucet and the contract
+  if (m.includes('united states')) return 'Tokenized stocks on Base aren’t available in the United States.';
+  if (m.includes('no yield for this strike')) return 'No offer for that exact price and date. Try a neighbouring target.';
+  if (m.includes('per position on testnet')) return 'One deal on Base can be up to $50,000 right now.';
+  if (m.includes('unknown maker') || m.includes('bad signature')) return 'That offer wasn’t signed by our partner. Nothing was taken. Please try again.';
+  if (m.includes('not your quote')) return 'That offer was for another wallet. Nothing was taken. Please try again.';
+  if (m.includes('insufficient funds') && (m.includes('gas') || m.includes('fee'))) return 'Not enough test ETH for gas on Base. Get test money first.';
+  if (m.includes('transfer amount exceeds') || m.includes('transfer failed')) return 'Not enough balance for this deal.';
   if (m.includes('insufficient')) return 'Not enough balance for this deal.';
   if (m.includes('faucet cooldown')) {
     const n = raw.match(/(\d+)\s*min/);

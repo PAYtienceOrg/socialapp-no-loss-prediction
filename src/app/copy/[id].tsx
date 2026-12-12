@@ -12,13 +12,13 @@ import { Badge, Card, Chip, Gap, Header, Row, Screen, T } from '@/components/ui'
 import { planCopy, type Plan, type Sent } from '@/lib/copy';
 import { useFeed } from '@/lib/feed';
 import { day, usd, when } from '@/lib/format';
-import { useMe } from '@/lib/me';
+import { isMine, useMe } from '@/lib/me';
 import { colors, space } from '@/theme';
 
 export default function CopyScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { calls } = useFeed();
-  const { address } = useMe();
+  const me = useMe();
   const original = calls.find((c) => c.address === id);
   const [amountUsd, setAmountUsd] = useState(25);
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -60,7 +60,7 @@ export default function CopyScreen() {
       <Screen header={<Header title="Copy a call" close />}>
         <View style={{ alignItems: 'center', paddingTop: space.xxl, gap: space.md }}>
           <ActivityIndicator color={colors.navy} />
-          <T v="small">Finding this call on Solana…</T>
+          <T v="small">Finding this call…</T>
         </View>
       </Screen>
     );
@@ -75,7 +75,7 @@ export default function CopyScreen() {
       <Row gap={space.sm} style={{ marginTop: space.sm }}>
         <Avatar address={original.user} size={32} />
         <View style={{ flex: 1 }}>
-          <CallerName address={original.user} you={original.user === address} />
+          <CallerName address={original.user} you={isMine(original.user, me)} />
           <T v="tiny">
             called {original.dir === 'dip' ? '⬇' : '⬆'} {original.asset} at {usd(original.target)} by {day(original.endsAt)}
           </T>
@@ -131,7 +131,7 @@ export default function CopyScreen() {
           <Gap />
           <Outcomes plan={plan} />
           <Gap />
-          <AgentBadge />
+          <AgentBadge pubkey={plan.maker} />
           <Gap />
           {short ? <FundsCard plan={plan} have={have} needToken={needToken} otherSide="Copy a dip call instead: it only needs test USDC." /> : null}
           <ErrorCard error={sendError} />

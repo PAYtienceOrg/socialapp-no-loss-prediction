@@ -84,6 +84,11 @@ Verified by Concordium badge, checked live
 | Agent #2162 points at that key (`setExternalReference`) | [46ce…d89d](https://ccdexplorer.io/testnet/transaction/46ce696d44292f259ecfd5f816277652463c4976e206bd5a5ca127d6813cd89d) |
 | Verified by Concordium badge `JyP9W3D5Hj6tzzypDPrT1` | [badge check](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9W3D5Hj6tzzypDPrT1) |
 | Accountability record for a Solana call (`RegisterData`) | [7be3…8968](https://ccdexplorer.io/testnet/transaction/7be307114ca37d488f2318cdf873a4efa1085e81fabeea34415fa32671258968) |
+| **Base** market maker agent #2249 registered | [3f3f…ad1b](https://ccdexplorer.io/testnet/transaction/3f3f1a43f883b0081815e816a480728a116ed3c4d3ddfa87c27e036fca03ad1b) |
+| Base maker key `0x4ea8…DE26` linked (CIS-8, `ethereum-personal-sign`) | [d79c…a7f3](https://ccdexplorer.io/testnet/transaction/d79ce43403512d2ba2b59c7cf4931c895263251ad487d6882dfd64afdc99a7f3) |
+| Agent #2249 points at that key (`setExternalReference`) | [25ca…9b44](https://ccdexplorer.io/testnet/transaction/25ca2d9c87d3031c3abcb2e2f7dd25963380513c661b9863c3a3cc55dbb19b44) |
+| Base Agent Card pinned (`setAgentURI`) | [9638…21cb](https://ccdexplorer.io/testnet/transaction/96385b96fe84c2bc644934902942f019960315ab4d6ea88cd2112dd13bc821cb) |
+| Base badge `JyP9XgRyKyVeBremtCoJH` | [badge check](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9XgRyKyVeBremtCoJH) |
 | Agent Registry contract | [<12802,0>](https://ccdexplorer.io/testnet/instance/12802/0) |
 
 ## Setup (testnet)
@@ -105,7 +110,18 @@ Verified by Concordium badge, checked live
    npm run ccd -- set-reference   # the agent points at that Solana key
    npm run ccd -- status          # Badge: valid ✓
    ```
-4. **Accountability record** for a call:
+4. **Base market maker** (a second agent under the same account, for the EVM key that signs Base
+   quotes; see docs/BASE.md). Put its private key (the quote signer's `OPERATOR_KEY`) in
+   `.secrets/agent-base.key`, then:
+   ```bash
+   CHAIN=base npm run ccd -- register
+   CHAIN=base npm run ccd -- card        # writes public/agent-card-base.json; commit + push it
+   CHAIN=base npm run ccd -- set-uri
+   CHAIN=base npm run ccd -- link-base   # CIS-8, ethereum-personal-sign proof
+   CHAIN=base npm run ccd -- set-reference
+   CHAIN=base npm run ccd -- status      # Badge: valid ✓
+   ```
+5. **Accountability record** for a call:
    ```bash
    npm run ccd -- anchor <solana transaction signature>
    ```

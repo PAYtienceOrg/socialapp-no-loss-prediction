@@ -11,7 +11,7 @@ import { Button, Card, Divider, Gap, Header, Row, Screen, T } from '@/components
 import { loadAgentTrust, useAgentTrust } from '@/lib/agent';
 import { short } from '@/lib/format';
 import { badgeCheckUrl, CCD_NETWORK, ccdExplorer } from '@/live/concordium';
-import { explorerAddr } from '@/live/config';
+import { addrUrl } from '@/lib/links';
 import { colors, fonts, radius, space } from '@/theme';
 
 const REGISTER_DOCS = 'https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/index.html';
@@ -46,8 +46,8 @@ export default function AgentScreen() {
           Why this is here
         </T>
         <T v="body">
-          Every call you make or copy is co-signed and sent by this market maker: an automated agent with its own Solana key. Concordium’s Agent
-          Registry ties that key to a Concordium account, and every Concordium account belongs to a person whose ID was checked. So someone real
+          Every call you make or copy is backed by this market maker: an automated agent with its own key, on Solana or on Base. Concordium’s
+          Agent Registry ties that key to a Concordium account, and every Concordium account belongs to a person whose ID was checked. So someone real
           is accountable for the agent, and zero-knowledge proofs keep who they are private.
         </T>
       </Card>
@@ -94,7 +94,7 @@ export default function AgentScreen() {
             <Divider />
             <Link k="Accountable owner" v={short(trust.agent.owner_account)} url={ccdExplorer.account(trust.agent.owner_account)} />
             <Divider />
-            <Link k="Solana key" v={short(trust.solanaKey)} url={explorerAddr(trust.solanaKey)} />
+            <Link k={trust.chain === 'base' ? 'Base maker' : 'Solana key'} v={short(trust.agentId)} url={addrUrl(trust.chain, trust.agentId)} />
             <Divider />
             <Link k="Agent Registry" v="CIS-8004" url={ccdExplorer.registry()} />
             <Divider />
@@ -108,11 +108,11 @@ export default function AgentScreen() {
           <Gap />
           <Card flat>
             <T v="body">
-              No Concordium agent lists the Solana key {short(trust.solanaKey)}
+              No Concordium agent lists the {trust.chain === 'base' ? 'Base maker' : 'Solana key'} {short(trust.agentId)}
               {trust.key ? `. The key is linked to ${short(trust.key.owner)}, but no registered agent points at it yet.` : ' yet.'}
             </T>
             <Gap h={space.sm} />
-            <Link k="Solana key" v={short(trust.solanaKey)} url={explorerAddr(trust.solanaKey)} />
+            <Link k={trust.chain === 'base' ? 'Base maker' : 'Solana key'} v={short(trust.agentId)} url={addrUrl(trust.chain, trust.agentId)} />
             <Divider />
             <Link k="How agents register" v="Docs" url={REGISTER_DOCS} />
           </Card>

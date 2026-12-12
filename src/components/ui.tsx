@@ -403,7 +403,40 @@ export function SectionHead({ title, action, onAction, icon }: { title: string; 
 }
 
 /** Sprout and a line or two, for empty lists. */
-export function Empty({ title, body, mood = 'thinking', prop, action, onAction }: { title: string; body?: string; mood?: SproutMood; prop?: SproutProp; action?: string; onAction?: () => void }) {
+export function Empty({
+  title,
+  body,
+  mood = 'thinking',
+  prop,
+  action,
+  onAction,
+  fill = false,
+}: {
+  title: string;
+  body?: string;
+  mood?: SproutMood;
+  prop?: SproutProp;
+  action?: string;
+  onAction?: () => void;
+  /** Take the rest of the page and sit in its middle, with a bigger Sprout. The Screen needs contentStyle={{ flexGrow: 1 }}. */
+  fill?: boolean;
+}) {
+  if (fill) {
+    return (
+      <View style={styles.emptyFill}>
+        <Sprout size={170} mood={mood} prop={prop} />
+        <T v="h2" center style={{ marginTop: space.lg }}>
+          {title}
+        </T>
+        {body ? (
+          <T v="body" center color={colors.muted} style={{ marginTop: space.sm }}>
+            {body}
+          </T>
+        ) : null}
+        {action && onAction ? <Button kind="secondary" title={action} onPress={onAction} style={{ marginTop: space.lg, alignSelf: 'stretch' }} /> : null}
+      </View>
+    );
+  }
   return (
     <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.xl }}>
       <Sprout size={96} mood={mood} prop={prop} />
@@ -421,6 +454,7 @@ export function Empty({ title, body, mood = 'thinking', prop, action, onAction }
 }
 
 const styles = StyleSheet.create({
+  emptyFill: { flex: 1, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', width: '100%', maxWidth: 340, paddingVertical: space.xl },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm, marginBottom: space.md, minHeight: 40 },
   topTitle: { fontFamily: fonts.bodyBold, fontSize: 24, color: colors.text, letterSpacing: -0.3 },
   devnet: { backgroundColor: colors.warnSoft, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
