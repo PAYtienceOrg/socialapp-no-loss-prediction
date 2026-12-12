@@ -1,0 +1,88 @@
+{
+  "name": "Called It market maker on Base",
+  "description": "The PAYtience market maker for Called It calls on Base: Coinbase tokenized stocks (TSLAc, NVDAc and more) on Base Sepolia. It signs an EIP-712 quote for every dip and rise call, and the PaytienceBase contract only opens a quote this key signed, paying the upfront USDC reward from it in the same transaction. Its Base key is linked to its accountable owner on Concordium.",
+  "url": "https://raw.githubusercontent.com/PAYtienceOrg/socialapp-no-loss-prediction/concordium-trusted-agent/public/agent-card-base.json",
+  "version": "1.0.0",
+  "defaultInputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "authentication": {
+    "schemes": []
+  },
+  "skills": [
+    {
+      "id": "quote",
+      "name": "Quote a call on Base",
+      "description": "Signed EIP-712 quotes for dip and rise calls on Coinbase tokenized stocks, with the upfront USDC reward.",
+      "tags": [
+        "base",
+        "options",
+        "eip-712",
+        "rwa"
+      ]
+    },
+    {
+      "id": "back",
+      "name": "Back the call",
+      "description": "Locks the other side of each call in the PaytienceBase contract and pays the reward upfront.",
+      "tags": [
+        "base",
+        "tokenized-stocks"
+      ]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9XgRyKyVeBremtCoJH",
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:4JT6FdmUGTTbZZqkvX2AYQNKrWtCP8dEv3wVpUL95R364TwRrm"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:4JT6FdmUGTTbZZqkvX2AYQNKrWtCP8dEv3wVpUL95R364TwRrm",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "externalReference": {
+            "kind": "Cis8",
+            "namespace": "eip155:84532",
+            "identifier": "0x4ea80f173A6F61cdB6C091f9840Ea38F21ECDe26",
+            "contractAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "services": {
+            "quotes": "https://app.paytience.app/api/base/quote",
+            "contract": "https://sepolia.basescan.org/address/0x7bC4dB9E89cEc84DFfe2f2c91c113C3316DA1Ff1"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9XgRyKyVeBremtCoJH",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "provider": {
+    "organization": "Called It",
+    "url": "https://calledit-app.pages.dev"
+  },
+  "registrations": [
+    {
+      "agentId": 2249,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ]
+}
