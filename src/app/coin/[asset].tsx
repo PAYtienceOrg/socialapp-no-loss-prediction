@@ -5,12 +5,13 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AssetLogo, Avatar, CallRow, useNow } from '@/components/calls';
+import { bigUsd, CoinGeckoCredit } from '@/components/odds';
 import { PriceChart, type TargetLine } from '@/components/PriceChart';
 import { DevnetBadge, Empty, IconButton, Screen, Segmented, T, tap } from '@/components/ui';
 import { coinAbout, coinKind, coinName } from '@/data/coins';
 import { finalKey, spotOf, useFeed, type Call } from '@/lib/feed';
 import { money, pct, usd, when } from '@/lib/format';
-import { hasChart, useHistory, type Point } from '@/lib/history';
+import { hasChart, useHistory, useMarket, type Point } from '@/lib/history';
 import type { DeskAsset } from '@/live/api';
 import { useMe } from '@/lib/me';
 import { caller, handle } from '@/lib/nick';
@@ -162,6 +163,7 @@ export default function CoinScreen() {
           <PriceChart points={points!} color={lineColor} targets={targets} onScrub={setScrub} />
         )}
       </View>
+      {hasChart(asset) ? <CoinGeckoCredit style={{ textAlign: 'right', marginTop: space.xs }} /> : null}
       {hasChart(asset) && (hist.status !== 'ok' || chartOk) && hist.status !== 'none' ? (
         <View style={styles.ranges}>
           {RANGES.map((x) => (
@@ -223,6 +225,30 @@ export default function CoinScreen() {
         <About asset={asset} spot={spot} desk={desk} stats={stats} total={mine.length} />
       )}
     </Screen>
+  );
+}
+
+/** Today's market numbers from CoinGecko, for coins that trade somewhere. */
+function MarketCard({ asset }: { asset: string }) {
+  const m = useMarket(asset);
+  if (!hasChart(asset) || !m) return null;
+  const sign = (n: number) => `${n >= 0 ? '+' : '−'}${pct(Math.abs(n))}`;
+  const rows: [string, string][] = [];
+  if (m.change24h != null) rows.push(['24h change', sign(m.change24h)]);
+  if (m.change7d != null) rows.push(['7d change', sign(m.change7d)]);
+  if (m.low24h != null && m.high24h != null) rows.push(['24h range', `${usd(m.low24h)} – ${usd(m.high24h)}`]);
+  if (m.volume24h != null) rows.push(['24h volume', bigUsd(m.volume24h)]);
+  if (m.marketCap != null) rows.push(['Market cap', bigUsd(m.marketCap)]);
+  if (m.ath != null && m.athChange != null) rows.push(['All-time high', `${usd(m.ath)} (${sign(m.athChange)} since)`]);
+  if (!rows.length) return null;
+  return (
+    <View style={styles.infoCard}>
+      <Text style={styles.howTitle}>{asset} market today</Text>
+      {rows.map(([k, v], i) => (
+        <Info key={k} label={k} value={v} last={i === rows.length - 1} />
+      ))}
+      <CoinGeckoCredit style={{ marginTop: space.sm }} />
+    </View>
   );
 }
 
@@ -311,6 +337,7 @@ function About({
         <Info label="Called it" value={stats.judged ? `${stats.hits} of ${stats.judged} ended calls` : 'None ended yet'} />
         <Info label="Paid upfront, all time" value={money(stats.paid)} valueColor={colors.reward} last />
       </View>
+      <MarketCard asset={asset} />
       <View style={styles.infoCard}>
         <Text style={styles.howTitle}>How {asset} calls work</Text>
         <Text style={styles.how}>

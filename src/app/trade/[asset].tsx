@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { AgentBadge } from '@/components/AgentBadge';
 import { AssetLogo, DirText } from '@/components/calls';
+import { OddsCard } from '@/components/odds';
 import { AMOUNTS, ErrorCard, FundsCard, Outcomes, PayBox, SendFooter, SentView, useFunds } from '@/components/order';
 import { Sprout } from '@/components/Sprout';
 import { Card, Chip, Gap, Header, Row, Screen, T, tap } from '@/components/ui';
@@ -177,6 +178,8 @@ export default function TradeScreen() {
             </Row>
             <PayBox plan={plan} />
           </Card>
+          <Gap />
+          <OddsCard plan={plan} />
           <Gap />
           <Outcomes plan={plan} />
           <Gap />

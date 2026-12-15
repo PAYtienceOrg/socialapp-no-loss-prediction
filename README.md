@@ -11,6 +11,82 @@ trading), 8 Dec 2026. Runs on **Solana devnet with test money**.
 
 **Try it:** https://calledit-app.pages.dev (tap "Get 1,000 test USDC", then copy any call)
 
+## Long Tail: Consumer Apps with CoinGecko Data
+
+Called It pays you upfront to call where a price goes. The hard part for someone new is
+picking a target: *is "SOL dips to $54 by Friday" likely, or a long shot?* For Long Tail
+we built a CoinGecko-powered **odds check** that answers that in one plain sentence on
+every order, before you sign.
+
+> **Has this happened before? 67%**
+> In the last 90 days, SOL was 3.5% or more lower 9 days later about 7 times in 10.
+
+### What we built for Long Tail (16 Dec 2026)
+
+Called It itself was started on 8 Dec 2026 (see *Built during the hackathon* below).
+This feature is new and separate:
+
+- **Odds check** (`src/components/odds.tsx`, `oddsFrom` in `src/lib/history.ts`). It's on
+  the order screen (`/trade/<coin>`) and the copy screen (`/copy/<call>`).
+  - It takes CoinGecko's price history for the coin: hourly points over 90 days for
+    calls up to 20 days, daily points over 365 days for longer calls.
+  - Every hour (or day) in that history is a starting point. It counts how often the
+    price, the same number of days later, had made at least the move the call needs
+    (target ÷ price now).
+  - It shows the share as a percentage, a bar and one sentence a newcomer can read.
+  - It also shows today's change, this week's change and the 24h range.
+- **Market card** on each coin's About tab: 24h and 7d change, 24h range, volume, market
+  cap and all-time high.
+- **Cached CoinGecko proxy** (`functions/api/cg/[[path]].js`), a Cloudflare Pages Function.
+  - The API key stays server side as a Pages secret and never ships in the app.
+  - Responses are cached for 5 minutes and shared by every visitor.
+  - Only the read-only endpoints below are allowed through.
+- **Attribution.** "Price data by CoinGecko", linked to coingecko.com, sits next to every
+  CoinGecko number: the chart, the odds check and the market card.
+
+| Odds check on the order screen | Market card on a coin's About tab |
+|---|---|
+| ![Odds check](docs/longtail/odds-check.jpg) | ![Market card](docs/longtail/market-card.jpg) |
+
+### How CoinGecko API is used
+
+| Endpoint | Used for |
+|---|---|
+| `/coins/{id}/market_chart` | the coin page chart (1D–1Y), and the price history the odds check counts over |
+| `/coins/markets` | the market card and the "today / this week / 24h range" line in the odds check |
+| `/coins/{id}/market_chart/range` | the market price when a call ended, for calls with no settlement price on chain yet |
+| `/search` | finding the CoinGecko id for a coin not in our list |
+
+Called It covers crypto (SOL, BTC, ETH, JUP, PYTH, RAY, SKR), gold (PAXG) and Ondo
+tokenized stocks and ETFs on Solana (TSLAon, NVDAon, SPYon…). CoinGecko is the only
+price history in the app. Private pre-IPO companies have no market, so they get no chart
+and no odds check.
+
+### How Solana is used
+
+- Every call is a real position in the PAYtience program on **Solana devnet**. The feed
+  is read straight from chain with `getProgramAccounts`, one row per position.
+- Making or copying a call builds a transaction that the market maker co-signs. It's
+  signed with a wallet made on your device and sent to devnet. The upfront pay lands in
+  your wallet as soon as the call lands.
+- Settlement prices are read from chain. Explorer links are on every call.
+
+### Setup
+
+```bash
+npm install
+cp .env.example .env    # all optional
+npx expo start --web
+```
+
+In local dev the app calls CoinGecko's public API directly, with no key. The deployed
+web app calls its own `/api/cg` proxy. To give the proxy a key:
+
+```bash
+npx wrangler pages secret put COINGECKO_API_KEY --project-name <your project>
+npx wrangler pages secret put COINGECKO_PLAN --project-name <your project>   # "pro" for a paid plan, "demo" for a Demo key
+```
+
 ## What it does
 
 Five tabs, in the order social trading apps like FOMO use them: Home, Search, Feed,
@@ -109,6 +185,7 @@ Optional environment variables:
 | `EXPO_PUBLIC_API_URL` | `https://api.paytience.app` |
 | `EXPO_PUBLIC_SOLANA_RPC` | `https://api.devnet.solana.com` |
 | `EXPO_PUBLIC_SITE_URL` | `https://calledit-app.pages.dev` (share links from the phone app) |
+| `EXPO_PUBLIC_COINGECKO_PROXY` | the web app's own `/api/cg`; CoinGecko's public API in local dev |
 
 Before calling a change done: `npx expo lint` and `npx tsc --noEmit`.
 

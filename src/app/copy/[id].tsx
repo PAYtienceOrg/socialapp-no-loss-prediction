@@ -6,6 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { AgentBadge } from '@/components/AgentBadge';
 import { AssetLogo, Avatar, CallerName, DirText } from '@/components/calls';
+import { OddsCard } from '@/components/odds';
 import { AMOUNTS, ErrorCard, FundsCard, Outcomes, PayBox, SendFooter, SentView, useFunds } from '@/components/order';
 import { Sprout } from '@/components/Sprout';
 import { Badge, Card, Chip, Gap, Header, Row, Screen, T } from '@/components/ui';
@@ -128,6 +129,8 @@ export default function CopyScreen() {
             </Row>
             <PayBox plan={plan} />
           </Card>
+          <Gap />
+          <OddsCard plan={plan} />
           <Gap />
           <Outcomes plan={plan} />
           <Gap />
