@@ -28,7 +28,7 @@ export async function onRequestGet({ request, params, env, waitUntil }) {
 
   const pro = env.COINGECKO_PLAN === 'pro';
   const base = pro ? 'https://pro-api.coingecko.com/api/v3' : 'https://api.coingecko.com/api/v3';
-  const headers = { accept: 'application/json' };
+  const headers = { accept: 'application/json', 'user-agent': 'CalledIt/1.0 (+https://calledit-longtail.pages.dev)' };
   if (env.COINGECKO_API_KEY) headers[pro ? 'x-cg-pro-api-key' : 'x-cg-demo-api-key'] = env.COINGECKO_API_KEY;
 
   const upstream = await fetch(`${base}/${path}${new URL(request.url).search}`, { headers });

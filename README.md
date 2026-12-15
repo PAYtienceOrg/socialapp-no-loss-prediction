@@ -9,7 +9,7 @@
 Built for the Solana Perps and Prediction Markets hackathon (Consumer: social and copy
 trading), 8 Dec 2026. Runs on **Solana devnet with test money**.
 
-**Try it:** https://calledit-app.pages.dev (tap "Get 1,000 test USDC", then copy any call)
+**Try it:** https://calledit-longtail.pages.dev (Long Tail build, with the CoinGecko odds check) · https://calledit-app.pages.dev (tap "Get 1,000 test USDC", then copy any call)
 
 ## Long Tail: Consumer Apps with CoinGecko Data
 
@@ -84,7 +84,7 @@ web app calls its own `/api/cg` proxy. To give the proxy a key:
 
 ```bash
 npx wrangler pages secret put COINGECKO_API_KEY --project-name <your project>
-npx wrangler pages secret put COINGECKO_PLAN --project-name <your project>   # "pro" for a paid plan, "demo" for a Demo key
+npx wrangler pages secret put COINGECKO_PLAN --project-name <your project>   # "pro" for a paid plan, "demo" for the free Demo plan
 ```
 
 ## What it does
